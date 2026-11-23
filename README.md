@@ -1,78 +1,57 @@
-# Feuille de route DT — V2.1
+# Feuille de route DT — V1.9 (retour à la roadmap V1.8)
 
-Widget HTML autonome, en lecture seule, destiné à être publié sur GitHub Pages et intégré comme widget personnalisé dans Grist.
+Widget **Grist en lecture seule**, destiné à être publié sur **GitHub Pages**. Cette version est fondée sur la V1.8 : **pas de dashboard**, **pas de gestion des alertes** et **pas de lecture de la table centrale `Chantiers`**.
 
-## Changement principal
+## Publication
 
-Le bouton **Portefeuille des chantiers** donne désormais accès à **trois pages uniquement** :
+Publier `index.html` et `.nojekyll` à la racine du dossier GitHub Pages, avec ce README si souhaité. Aucune compilation n'est nécessaire. Après remplacement du HTML, actualiser le paramètre d'URL du widget vers `?v=1.9` (ou `&v=1.9` lorsqu'il existe déjà d'autres paramètres).
 
-1. **Bureau Archi & Ingénierie** : chantiers de la table Architecture, plus ceux d'Ingénierie si cette table existe dans le document.
-2. **Bureau Construction SI-G** : chantiers de la table Lot_2.
-3. **Bureau Lab & Innovation** : chantiers de la table Lab_Innovation.
+## Portefeuille : trois pages, trois tables opérationnelles
 
-Chaque page possède son **Ordre du jour** (écran d'accueil avec quatre indicateurs et quatre tableaux) et sa **roadmap**, avec des lignes regroupées par **Chantier Parent**.
+| Page du portefeuille | Table Grist par défaut | Lignes dans les exports de test |
+| --- | --- | ---: |
+| Bureau Archi & Ingénierie | `Architecture` | 39 |
+| Bureau Construction SI-G | `Lot_2` | 75 |
+| Bureau Lab & Innovation | `Lab_Innovation` | 15 |
 
-Le tableau d'accueil conserve les rubriques : chantiers prioritaires, jalons dépassés, jalons à risque et alertes ouvertes. Chaque indicateur et chaque tableau propose un lien vers la roadmap filtrée. Le bouton **Retour à l'ordre du jour** permet de revenir au dashboard.
+**Important :** « Archi & Ingénierie » est ici le nom de la page du portefeuille. **Seule la table Architecture est lue pour cette page** : aucune quatrième table Ingénierie n'est chargée. Les trois pages affichent directement la roadmap (aucune page de dashboard).
 
-Cette V2.1 a été reconstituée à partir de la base HTML V1.8 disponible dans la conversation, le fichier V2.0 exact n'étant pas disponible comme fichier source dans la session. Le comportement principal du dashboard demandé en V2.0 a été réintégré et adapté aux exports actuels ; contrôler les détails spécifiques à votre V2.0 avant remplacement définitif.
+Le widget essaie de reconnaître aussi les identifiants `Referentiel_Architecture`, `Referentiel_Lot_2` et `Referentiel_Lab_Innovation`, ainsi que leurs variantes. Si les identifiants sont différents, utiliser **Menu → Sources Grist** pour les renseigner exactement. Les valeurs enregistrées sont locales au navigateur, par `instance` d'URL.
 
-## Tables Grist et identifiants par défaut
+## Permissions
 
-| Page / référentiel | Identifiant par défaut |
-| --- | --- |
-| Archi & Ingénierie / Architecture | `Architecture` |
-| Archi & Ingénierie / Ingénierie facultative | découverte automatique si table `Ingenierie` présente |
-| Construction SI-G | `Lot_2` |
-| Lab & Innovation | `Lab_Innovation` |
-| Chantiers centraux | `Chantiers` |
-| Alertes | `Alertes` |
+Avec un widget personnalisé Grist, accepter **Accès complet** (`requiredAccess: 'full'`) pour permettre `grist.docApi.listTables()` et `grist.docApi.fetchTable()` sur trois tables. Le code fourni **ne modifie aucune table** et n'utilise aucune action d'écriture. Si l'accès est refusé, les trois pages ne peuvent pas être alimentées automatiquement.
 
-Le widget tente également de reconnaître les noms avec le préfixe `Referentiel_`. Si les identifiants réels diffèrent, renseignez-les dans **Menu → Sources Grist**, puis cliquez sur **Enregistrer et recharger**.
+## Présentation et navigation
 
-Les exports fournis pour cette livraison comportent : **39 lignes Architecture**, **75 lignes Lot_2** et **15 lignes Lab_Innovation**. Ils sont utilisés pour les tests, mais aucune donnée métier n'est embarquée dans `index.html`.
+- La **roadmap complète** du bureau sélectionné est affichée, sans passer par un dashboard et sans charger de chantiers fictifs.
+- La colonne **Chantier Parent** provenant de la table opérationnelle sert de **séparateur visuel** entre les lignes. Elle ne provoque aucune lecture ou agrégation depuis une table centrale.
+- Le bouton **Portefeuille des chantiers** ne comporte **que trois entrées**, une par bureau.
+- Les boutons **← / Groupe suivant →** parcourent les séparateurs du bureau actif et les raccourcis Page précédente / Page suivante restent disponibles.
+- Le **prochain jalon**, sa date et son niveau de risque restent visibles sur les lignes lorsqu'ils sont renseignés ; les losanges indiquent leur position dans le calendrier.
+- Cliquer sur une ligne (nom, barre ou fond de ligne) ouvre sa fiche au **clic simple**. Un double-clic rapide ne la referme pas accidentellement.
+- Les **couleurs V1.8** sont conservées : bleu (Mineur), jaune translucide (Intermédiaire), framboise translucide (Prioritaire) et gris bleuté (À qualifier).
+- La recherche, les filtres, l'affichage, l'actualisation, l'export SVG et l'impression restent dans le menu de la V1.8 ; les filtres sont réinitialisés lors du passage à un autre bureau.
 
-## Mise en place
+## Colonnes attendues dans chacune des trois tables
 
-1. Déposez `index.html` et `.nojekyll` à la racine de votre dépôt GitHub Pages. Le fichier `README.md` est facultatif pour Grist.
-2. Publiez GitHub Pages ; dans Grist, indiquez l'URL de cette page comme URL de widget personnalisé.
-3. Accordez au widget **Accès complet au document** (niveau requis par `grist.docApi.fetchTable` pour lire plusieurs tables). **Le code livré n'écrit aucune ligne dans Grist** ; il utilise seulement `listTables` et `fetchTable`.
-4. Vérifiez les identifiants dans **Menu → Sources Grist** et actualisez. Si vous changez le HTML sous la même URL, utilisez `?v=2.1` (ou `&v=2.1` si un paramètre est déjà présent) pour contourner le cache.
+La source doit comporter `Nom`, et, pour obtenir toute la présentation, les colonnes suivantes (reconnues aussi via leurs identifiants techniques usuels) :
 
-Les noms techniques des colonnes exportées sont identifiés automatiquement, notamment : `Chantier Parent`, `Nom`, `Phase`, `Urgence`, `Responsable Projet`, `Date de début`, `Date de fin`, `Précision début`, `Précision fin`, `Nom du prochain jalon`, `Date du prochain jalon`, `Niveau de risque du prochain jalon`.
+`Chantier Parent`, `Dépendance directions`, `Phase`, `Urgence`, `Responsable Projet`, `Commentaires`, `Date de début`, `Précision début`, `Date de fin`, `Précision fin`, `Ordre`, `Nom du prochain jalon`, `Date du prochain jalon`, `Niveau de risque du prochain jalon`.
 
-**Références Grist** : lorsque `Chantier Parent` est une référence numérique, le widget lit la table `Chantiers` et utilise sa colonne `Nom` pour retrouver le libellé. La même correspondance est appliquée à la colonne `Alertes.Chantier`.
+Les champs absents ne sont pas inventés : dates et jalons vides restent à préciser. Les dates au mois ou à l'année gardent leur précision, et les barres hachurées signalent la précision annuelle.
 
-## Lecture de l'ordre du jour
+**Attention si `Chantier Parent` est une colonne de type Référence Grist :** `fetchTable()` peut fournir l'identifiant numérique du chantier parent au lieu de son intitulé. Sans lire la table centrale, le widget ne peut pas convertir cet identifiant en nom. Il affichera alors « Référence #… » et un avertissement. Pour conserver de vrais libellés tout en ne lisant que les trois tables opérationnelles, ajouter dans chacune une colonne texte d'affichage telle que **`Libellé chantier parent`** : le widget la privilégie automatiquement si elle existe. Si l'on utilise une référence vers Chantiers dans Grist, cette colonne peut être une formule de présentation qui récupère le nom ; cela ne nécessite pas de lire la table Chantiers depuis le widget.
 
-- **Total chantiers** : lignes opérationnelles du bureau affiché (une même ligne Architecture n'est pas comptée une deuxième fois dans la vue Ingénierie).
-- **Prioritaires** : lignes dont `Urgence` est `Prioritaire`.
-- **Jalons dépassés** : date du prochain jalon strictement antérieure à la date de référence.
-- **Jalons à risque** : niveau renseigné comme `à risque`, `très à risque`, `élevé`, `critique`, etc.
-- **Alertes levées / à traiter** : alertes non résolues de la table `Alertes` rattachées aux chantiers affichés.
+## Aperçu hors Grist
 
-Si aucun jalon ou aucun risque n'est renseigné, l'indicateur concerné affiche un **tiret**, pas un zéro trompeur. Si la table `Alertes` manque, elle est indiquée comme **non connectée**.
+Ouvrir `index.html` directement dans un navigateur : sélectionner un bureau, puis **Menu → Ouvrir un CSV local** pour charger son export. Le CSV est lu dans le navigateur ; aucune donnée n'est intégrée au fichier HTML ou envoyée vers un serveur par cette fonction.
 
-Les dates au mois ou à l'année conservent leur niveau de précision ; une date invalide n'est pas corrigée arbitrairement. Les dates de jalon sont attendues au jour. La date de référence est réglable depuis **Menu → Affichage**.
+## Vérifications
 
-Les alertes rattachées au **chantier parent** apparaissent dans les fiches des chantiers de ce parent, conformément à leur portée au niveau du chantier central. Les alertes ciblant le nom exact d'un sous-chantier sont rapprochées directement.
+- Syntaxe validée pour les deux blocs JavaScript.
+- Tests Chromium avec **simulation de l'API Grist** sur les trois exports : 39 / 75 / 15 lignes, exactement trois pages de portefeuille, navigation, recherche, filtres, ouverture de fiche, protection contre la fermeture immédiate, paramètres des sources.
+- **72 contrôles d'interface réussis** sur les formats **1440 × 900, 760 × 880 et 390 × 844**, plus des tests ciblés sur les trois lectures Grist, l'import CSV local, les jalons et le cas des références numériques.
+- Ces essais ne remplacent pas un test final dans ton document Grist réel, notamment pour les types de colonnes et les permissions.
 
-## Aperçu local, sans connexion Grist
-
-Ouvrez `index.html` en dehors de Grist, puis utilisez **Menu → Importer les CSV de test** :
-
-- `Rýfýrentiel-Architecture-3(2).csv` pour Architecture ;
-- `Rýfýrentiel-Lot_2.csv` pour Construction SI-G ;
-- `Rýfýrentiel-Lab_Innovation-2.csv` pour Lab & Innovation.
-
-Ces fichiers sont lus uniquement dans le navigateur. Les tests locaux ne vérifient pas les permissions réelles de votre document Grist.
-
-## Contrôles réalisés
-
-- Syntaxe JavaScript vérifiée avec Node 22.
-- Navigation des **trois pages uniquement**, import CSV, indicateurs, filtres et lignes de la roadmap vérifiés dans Chromium.
-- Comptages attendus obtenus : Architecture **39**, Construction **75**, Lab **15**.
-- Test d'intégration simulé de l'API Grist avec `listTables`, `fetchTable`, références numériques vers `Chantiers` et une alerte liée.
-- Ouverture au simple clic et retour de la roadmap vers l'Ordre du jour vérifiés.
-- Vérification de l'affichage à 1440 px et 390 px ; aucun débordement horizontal de la page sur mobile.
-
-**Limite** : l'intégration et les identifiants exacts des tables n'ont pas été vérifiés dans votre document Grist réel.
+Cette archive ne contient **aucune donnée métier** : ni CSV réel, ni alerte, ni table de chantiers centraux.
