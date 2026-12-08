@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Suivi d'exploitation du stock de cartes SIM en attente de mise à jour après portabilité.">
+  <title>Suivi d'exploitation · Stock de SIM en attente de mise à jour</title>
+  <style>
+    @font-face {
+      font-family: Marianne;
+      src: url("./fonts/Marianne-Regular.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Regular.woff2") format("woff2");
+      font-style: normal; font-weight: 400; font-display: swap;
+    }
+    @font-face {
+      font-family: Marianne;
+      src: url("./fonts/Marianne-Medium.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Medium.woff2") format("woff2");
+      font-style: normal; font-weight: 500 600; font-display: swap;
+    }
+    @font-face {
+      font-family: Marianne;
+      src: url("./fonts/Marianne-Bold.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Bold.woff2") format("woff2");
+      font-style: normal; font-weight: 700 900; font-display: swap;
+    }
+    :root {
+      --bg: #f5f7fb;
+      --surface: #fff;
+      --surface-muted: #f8fafc;
+      --ink: #101828;
+      --muted: #667085;
+      --line: #d8e0ec;
+      --brand: #000091;
+      --brand-soft: #eeeeff;
+      --entry: #6A6AF5;
+      --entry-soft: #e7e7ff;
+      --exit: #E97132;
+      --exit-soft: #FCE4D6;
+      --success: #18794e;
+      --success-soft: #e2f5eb;
+      --danger: #b42318;
+      --danger-soft: #fee4e2;
+      --radius: 14px;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 Marianne, Arial, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(106,106,245,.28);
+      outline-offset: 2px;
+    }
+    .shell { width: min(1500px, 100%); margin: 0 auto; padding: clamp(12px, 2vw, 26px); }
+    .hero {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding: clamp(16px, 2.2vw, 26px); margin-bottom: 16px;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+      box-shadow: 0 8px 24px rgba(16,24,40,.04);
+    }
+    .hero-main { min-width: 0; flex: 1 1 540px; }
+    .hero .kpis { flex: 1 1 100%; width: 100%; margin: 4px 0 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .kpi-scope { grid-column: 1 / -1; color: var(--muted); font-size: 10.5px; padding: 0 2px; line-height: 1.4; }
+    .kpi.not-stock .value { font-size: clamp(20px, 1.8vw, 24px); }
+    .kpi.non-programmed .value { color: #b54708; }
+    .kpi.cancelled .value { color: var(--danger); }
+    .kicker { margin-bottom: 5px; color: var(--brand); font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(21px, 2.4vw, 29px); line-height: 1.2; letter-spacing: -.025em; }
+    .hero p { margin: 8px 0 0; max-width: 850px; color: var(--muted); font-size: 13px; }
+    .sync-area { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+    .sync-state { color: var(--muted); font-size: 12px; }
+    .btn {
+      display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px;
+      padding: 7px 13px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); cursor: pointer; font-weight: 700;
+      transition: background .15s, border-color .15s, transform .15s;
+    }
+    .btn:hover { background: #f3f5fa; border-color: #b8c2d3; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { color: #fff; background: var(--brand); border-color: var(--brand); }
+    .btn.primary:hover { background: #1717a7; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
+      padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--line);
+      border-radius: var(--radius); background: var(--surface);
+    }
+    .field { display: flex; min-width: 150px; flex-direction: column; gap: 5px; }
+    .field label { color: #475467; font-size: 11px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+    .field input, .field select {
+      width: 100%; min-width: 0; height: 37px; padding: 0 10px;
+      border: 1px solid #cfd7e4; border-radius: 8px; background: #fff; color: var(--ink);
+    }
+    .toolbar .field { flex: 0 1 190px; }
+    .toolbar-actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .card {
+      overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line);
+      border-radius: var(--radius); background: var(--surface);
+      box-shadow: 0 5px 18px rgba(16,24,40,.035);
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 14px 17px; border-bottom: 1px solid var(--line);
+    }
+    .card-head h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+    .card-head .hint { color: var(--muted); font-size: 11.5px; }
+    .chart-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+    .chart-head-tools label { color: #475467; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+    .chart-head-tools select { min-width: 195px; min-height: 34px; padding: 5px 28px 5px 9px; border: 1px solid #cfd7e4; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 11.5px; }
+    .card-body { padding: 16px 17px; }
+    .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
+    .kpi { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-muted); }
+    .kpi .label { color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
+    .kpi .value { display: block; margin-top: 5px; font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi.stock .value { color: var(--brand); }
+    .kpi.in .value { color: var(--entry); }
+    .kpi.out .value { color: var(--exit); }
+    .kpi.net .value { color: var(--ink); }
+    .kpi .sub { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .chart-wrap { position: relative; width: 100%; min-width: 0; }
+    .chart-scroll { width: 100%; overflow-x: auto; overflow-y: hidden; }
+    .chart-scroll svg { display: block; max-width: none; height: auto; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; color: #475467; font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+    .legend-line { display: inline-block; width: 19px; height: 0; border-top: 3px solid var(--brand); border-radius: 3px; }
+    .chart-tooltip {
+      position: absolute; z-index: 5; display: none; max-width: 300px; padding: 9px 11px;
+      border-radius: 9px; background: #101828; color: white; pointer-events: none;
+      box-shadow: 0 8px 22px rgba(16,24,40,.2); font-size: 11.5px; line-height: 1.5; white-space: pre-line;
+    }
+    .chart-tooltip.visible { display: block; }
+    .table-scroll { width: 100%; max-height: 56vh; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      position: sticky; top: 0; z-index: 1; padding: 10px 12px; border-bottom: 1px solid var(--line);
+      background: #f1f4fa; color: #344054; text-align: left; white-space: nowrap;
+      font-size: 10.5px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase;
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
+    tbody tr:hover { background: #f8faff; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .positive { color: var(--entry); font-weight: 800; }
+    .negative { color: var(--exit); font-weight: 800; }
+    .total-row td { background: #f8f9fc; font-weight: 800; border-top: 2px solid #cfd7e4; }
+    .empty { padding: 28px !important; color: var(--muted); text-align: center; white-space: normal; }
+    .long-wait-summary {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      margin-bottom: 12px; color: var(--muted); font-size: 11.5px;
+    }
+    .long-wait-count {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px;
+      border: 1px solid #fed7aa; border-radius: 999px; background: #fff7ed;
+      color: #9a3412; font-weight: 800;
+    }
+    .long-wait-table-wrap { width: 100%; max-height: 48vh; overflow: auto; }
+    .long-wait-table { min-width: 860px; }
+    .long-wait-table .age { color: #9a3412; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .long-wait-table .activity { white-space: normal; min-width: 260px; }
+    .long-wait-table .identifier { font-variant-numeric: tabular-nums; }
+    .method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .method-item { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfe; }
+    .method-item.method-wide { grid-column: 1 / -1; }
+    .method-item strong { display: block; margin-bottom: 4px; font-size: 12px; }
+    .method-item p { margin: 0; color: var(--muted); font-size: 11.5px; }
+    .diagnostics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .diag { padding: 10px 11px; border-radius: 9px; background: #f8fafc; border: 1px solid #e5eaf2; }
+    .diag .label { color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+    .diag .value { margin-top: 3px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .warning { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 11.5px; line-height: 1.5; }
+    .info { margin-top: 11px; color: var(--muted); font-size: 11.5px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 20; max-width: min(520px, calc(100vw - 36px)); padding: 10px 14px; border-radius: 9px; background: #101828; color: #fff; box-shadow: 0 8px 24px rgba(16,24,40,.2); font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .toast.show { opacity: .96; }
+
+    .stock-composition {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+      padding: 11px 14px; margin: -4px 0 16px; border: 1px solid var(--line);
+      border-radius: 11px; background: var(--surface);
+    }
+    .stock-composition .title { color: #475467; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .stock-part { display: inline-flex; align-items: center; gap: 7px; color: #344054; font-size: 12px; }
+    .stock-part strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .stock-part.storm strong { color: #000091; }
+    .stock-part.plmn strong { color: #E97132; }
+        .stock-part.total strong { color: #101828; }
+    .quality-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+    .quality-actions .hint { color: var(--muted); font-size: 11.5px; }
+    .excluded-panel { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .excluded-filters { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 10px; }
+    .excluded-filters input, .excluded-filters select {
+      min-width: 190px; height: 36px; padding: 0 9px; border: 1px solid #cfd7e4;
+      border-radius: 8px; background: #fff; color: var(--ink); font: inherit;
+    }
+    .excluded-table-wrap { width: 100%; max-height: 58vh; overflow: auto; }
+    #excludedTable { min-width: 1500px; table-layout: auto; }
+    #excludedTable th { top: 0; }
+    #excludedTable td { white-space: normal; vertical-align: middle; }
+    #excludedTable .edit-cell { min-width: 145px; }
+    #excludedTable input {
+      width: 100%; min-width: 125px; height: 33px; padding: 4px 7px;
+      border: 1px solid #cfd7e4; border-radius: 6px; background: #fff;
+      color: var(--ink); font: 12px Marianne, Arial, sans-serif;
+    }
+    #excludedTable input:focus { outline: 2px solid rgba(106,106,245,.25); border-color: var(--entry); }
+    #excludedTable .reason { display: inline-block; padding: 3px 7px; margin: 2px 2px 2px 0; border-radius: 6px; background: #fff4e5; color: #9a3412; font-size: 10.5px; font-weight: 700; }
+    #excludedTable .save-row { min-height: 31px; padding: 5px 9px; font-size: 11px; }
+    .muted-cell { color: #98a2b3; font-size: 11px; }
+    .table-footnote { margin: 9px 0 0; color: var(--muted); font-size: 11px; }
+    .btn.small { min-height: 32px; padding: 5px 9px; font-size: 11.5px; }
+
+    @media (max-width: 1100px) {
+      .hero .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .diagnostics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .method-grid { grid-template-columns: 1fr; }
+      .toolbar .field { flex: 1 1 160px; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 10px; }
+      .hero { align-items: stretch; }
+      .sync-area { justify-content: space-between; }
+      .kpis { gap: 8px; }
+      .kpi { padding: 10px; }
+      .card-body { padding: 12px; }
+      .card-head { padding: 12px; align-items: flex-start; }
+      .toolbar { padding: 11px; }
+      .toolbar .field { flex-basis: 100%; }
+      .toolbar-actions { justify-content: stretch; }
+      .toolbar-actions .btn { flex: 1 1 auto; }
+      .diagnostics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-main">
+        <div class="kicker">Pilotage exploitation · Portabilités entrantes</div>
+        <h1>Stock de cartes SIM en attente de mise à jour</h1>
+        <p>Suivi temporel des entrées en attente de mise à jour SIM, des sorties après finalisation et du stock restant.</p>
+      </div>
+      <div class="sync-area">
+        <button class="btn primary" id="syncBtn" type="button">↻ Synchroniser</button>
+        <span class="sync-state" id="syncState" aria-live="polite">Connexion à Grist…</span>
+      </div>
+      <section class="kpis" aria-label="Indicateurs calculés sur toute la période disponible dans les données">
+        <article class="kpi stock"><div class="label">Stock à l'ouverture</div><strong class="value" id="kpiOpening">—</strong><div class="sub">Stock avant le premier jour de la période</div></article>
+        <article class="kpi in"><div class="label">Entrées</div><strong class="value" id="kpiEntries">—</strong><div class="sub">Total des entrées sur toute la période</div></article>
+        <article class="kpi out"><div class="label">Sorties</div><strong class="value" id="kpiExits">—</strong><div class="sub">Total des sorties sur toute la période</div></article>
+        <article class="kpi net"><div class="label">Stock à la clôture</div><strong class="value" id="kpiClosing">—</strong><div class="sub" id="kpiClosingSub">Stock restant au dernier jour</div></article>
+        <article class="kpi not-stock non-programmed"><div class="label">Non programmées</div><strong class="value" id="kpiNonProgrammed">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
+        <article class="kpi not-stock cancelled"><div class="label">Annulées</div><strong class="value" id="kpiCancelled">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
+        <div class="kpi-scope" id="kpiPeriodHint">Les quatre indicateurs de stock couvrent toute la période disponible dans les données FSI, indépendamment de la période affichée dans le graphique.</div>
+      </section>
+    </header>
+
+    <section class="toolbar" aria-label="Paramètres de la période d'analyse">
+      <div class="field">
+        <label for="dateStart">Date de début</label>
+        <input id="dateStart" type="date">
+      </div>
+      <div class="field">
+        <label for="dateEnd">Date de fin</label>
+        <input id="dateEnd" type="date">
+      </div>
+      <div class="field">
+        <label for="granularity">Pas de temps</label>
+        <select id="granularity">
+          <option value="day">Jour</option>
+          <option value="week">Semaine</option>
+          <option value="month">Mois</option>
+        </select>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn" id="applyBtn" type="button">Appliquer la période</button>
+        <button class="btn" id="resetBtn" type="button">30 derniers jours</button>
+        <button class="btn" id="allPeriodBtn" type="button" disabled>Toute la période</button>
+        <button class="btn" id="exportBtn" type="button" disabled>Exporter le tableau en CSV</button>
+      </div>
+    </section>
+
+    <section class="stock-composition" aria-live="polite" aria-label="Composition du stock à la clôture">
+      <span class="title">Composition du stock à la clôture</span>
+      <span class="stock-part storm">Attente BT STORM <strong id="kpiStormStock">—</strong></span>
+      <span class="stock-part plmn">Attente PLMN <strong id="kpiPlmnStock">—</strong></span>
+      <span class="stock-part total">Stock total <strong id="kpiTotalStock">—</strong></span>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Évolution du stock et des flux</h2>
+        <div class="chart-head-tools">
+          <label for="stockDisplayMode">Stock suivi</label>
+          <select id="stockDisplayMode" aria-label="Choisir le stock à suivre">
+            <option value="total" selected>Total (BT STORM + PLMN)</option>
+            <option value="storm">Attente BT STORM</option>
+            <option value="plmn">Attente PLMN</option>
+          </select>
+          <span class="hint" id="chartHint">Sélectionnez une période pour afficher les données.</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap" id="chartWrap">
+          <div class="chart-scroll" id="chartScroll">
+            <div class="empty">En attente des données Grist.</div>
+          </div>
+          <div class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite"></div>
+        </div>
+        <div class="chart-legend" id="chartLegend" aria-label="Légende du graphique"></div>
+        <p class="info" id="chartInfo">En mode Total, les stocks Attente BT STORM, Attente PLMN et le stock total sont visibles. Les Entrées et Sorties sont affichées comme des flux globaux.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Détail par période</h2>
+        <div class="hint" id="tableHint">Stock et variations brutes par période.</div>
+      </div>
+      <div class="table-scroll">
+        <table id="stockTable" aria-label="Stock de cartes SIM et flux par période">
+          <thead>
+            <tr>
+              <th>Période</th>
+              <th class="num">Ouverture · BT STORM</th>
+              <th class="num">Ouverture · PLMN</th>
+              <th class="num">Ouverture · Total</th>
+              <th class="num">Entrées</th>
+              <th class="num">Sorties</th>
+              <th class="num">Variation nette</th>
+              <th class="num">Variation %</th>
+              <th class="num">Clôture · BT STORM</th>
+              <th class="num">Clôture · PLMN</th>
+              <th class="num">Clôture · Total</th>
+            </tr>
+          </thead>
+          <tbody><tr><td class="empty" colspan="11">En attente des données Grist.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="longWaitCard">
+      <div class="card-head">
+        <h2>Cartes SIM en attente de mise à jour depuis plus de 20 jours</h2>
+        <span class="hint">Seuil : plus de 20 jours calendaires depuis la date de portabilité</span>
+      </div>
+      <div class="card-body">
+        <div class="long-wait-summary">
+          <span class="long-wait-count" id="longWaitCount">0 SIM concernée</span>
+          <span id="longWaitHint">La liste sera calculée après synchronisation.</span>
+        </div>
+        <div class="long-wait-table-wrap">
+          <table id="longWaitTable" class="long-wait-table" aria-label="Cartes SIM en attente de mise à jour depuis plus de 20 jours">
+            <thead><tr>
+              <th>EO</th><th>DP</th><th>Date de portabilité</th><th class="num">Jours en attente</th>
+              <th>Activité actuelle</th><th>Référence</th><th>MSISDN</th>
+            </tr></thead>
+            <tbody><tr><td class="empty" colspan="7">En attente des données Grist.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="info">La liste reprend les lignes FSI non finalisées, non annulées et non programmées, dont le statut indique une mise à jour en cours, dont l'état commande est InProgress ou dont l'activité correspond à l'une des deux activités d'attente reconnues. Les lignes avec activité absente ou anomale restent visibles si elles portent un signal d'attente, afin de faciliter leur contrôle.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Règles de constitution du stock</h2>
+        <span class="hint">Critères appliqués aux lignes de Porta_in</span>
+      </div>
+      <div class="card-body">
+        <div class="method-grid">
+          <div class="method-item">
+            <strong><span style="color:var(--entry)">＋ Entrée dans le stock</span></strong>
+            <p>La date d'entrée est <code>target_date_day</code>. La ligne est candidate si le statut détaillé indique « Portabilité OK Mise à jour SIM En cours », si l'état de commande est <code>InProgress</code>, si la current activity correspond à l'une des deux activités identifiées, ou si le statut est déjà finalisé (pour reconstituer l'historique).</p>
+          </div>
+          <div class="method-item">
+            <strong><span style="color:var(--exit)">− Sortie du stock</span></strong>
+            <p>La ligne sort lorsque le statut détaillé est « Portabilités OK Mise à jour SIM Finalisée ». Une activité vide est normale à ce stade. Toutes les sorties sont comptabilisées dans le flux global « Sorties » et diminuent le stock total, même si l'activité précédente n'est plus disponible. La date de sortie est recherchée dans <code>Date MAJ SIM</code>, puis dans <code>Date fin CMDE</code> si la première date n'est pas renseignée.</p>
+          </div>
+          <div class="method-item">
+            <strong><span style="color:var(--brand)">＝ Stock en attente</span></strong>
+            <p>À chaque date, le stock correspond aux entrées cumulées jusqu'à cette date, diminuées des sorties cumulées. Une ligne éligible représente une SIM suivie dans le modèle de données.</p>
+          </div>
+          <div class="method-item method-wide">
+            <strong>Statuts hors stock et cartouches dédiés</strong>
+            <p>Les lignes dont le statut contient « Non programmée » ou « Annulée » sont comptées dans leurs cartouches dédiés à partir du dernier instantané FSI. Elles ne créent ni entrée, ni sortie, ni présence dans le stock. Elles ne sont pas considérées comme des anomalies de données.</p>
+          </div>
+          <div class="method-item method-wide">
+            <strong>Ventilation du stock par activité</strong>
+            <p>La composition du stock encore en attente est déterminée à partir de <code>current_activity</code> : « CR9R-Telecharger et activer profil STORM reponse » correspond à BT STORM ; « PR1R-Remplacer PLMN du profil RRF d'une SIM » correspond à PLMN. La normalisation ignore la casse, les accents, les espaces et la ponctuation. Après finalisation, l'activité peut être vide : l'application ne reconstitue donc pas l'ancienne catégorie. Pour cette raison, les flux sont présentés globalement sous les libellés « Entrées » et « Sorties » ; toutes les sorties diminuent le stock total, sans attribution arbitraire à BT STORM ou PLMN.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Contrôle de qualité des données</h2>
+        <span class="hint" id="qualityHint">Contrôles réalisés après synchronisation.</span>
+      </div>
+      <div class="card-body">
+        <div class="diagnostics" id="diagnostics">
+          <div class="diag"><div class="label">Lignes FSI</div><div class="value">—</div></div>
+          <div class="diag"><div class="label">Lignes éligibles</div><div class="value">—</div></div>
+          <div class="diag"><div class="label">Dates d'entrée manquantes</div><div class="value">—</div></div>
+          <div class="diag"><div class="label">Dates de sortie manquantes</div><div class="value">—</div></div>
+        </div>
+        <div class="warning" id="qualityWarning" hidden></div>
+        <div class="quality-actions">
+          <button class="btn small" id="toggleExcludedBtn" type="button" disabled>Afficher les lignes non prises en compte</button>
+          <button class="btn small" id="exportExcludedBtn" type="button" disabled>Exporter les lignes exclues en CSV</button>
+          <span class="hint" id="excludedHint">Les lignes non prises en compte sont limitées aux enregistrements FSI = TRUE.</span>
+        </div>
+        <div class="excluded-panel" id="excludedPanel" hidden>
+          <div class="excluded-filters">
+            <select id="excludedReasonFilter" aria-label="Filtrer par motif">
+              <option value="">Tous les motifs</option>
+            </select>
+            <input id="excludedSearch" type="search" placeholder="Rechercher une référence, un MSISDN, un statut…" aria-label="Rechercher dans les lignes non prises en compte">
+          </div>
+          <div class="excluded-table-wrap">
+            <table id="excludedTable" aria-label="Lignes non prises en compte et éditables">
+              <thead><tr>
+                <th>Identifiant / Référence</th><th>Motif(s) du non-comptage</th>
+                <th>Statut détaillé (modifiable)</th><th>État commande (modifiable)</th>
+                <th>Current activity (modifiable)</th><th>target_date_day (modifiable)</th>
+                <th>Date MAJ SIM (modifiable)</th><th>Date fin CMDE (modifiable)</th><th>Action</th>
+              </tr></thead>
+              <tbody><tr><td class="empty" colspan="9">Aucune donnée chargée.</td></tr></tbody>
+            </table>
+          </div>
+          <p class="table-footnote" id="excludedTableHint">Les modifications sont enregistrées dans la table Porta_in uniquement après clic sur « Enregistrer ». Le tableau affiche au plus 300 lignes à la fois.</p>
+          <datalist id="pendingActivitySuggestions">
+            <option value="CR9R-Telecharger et activer profil STORM reponse"></option>
+            <option value="PR1R-Remplacer PLMN du profil RRF d'une SIM"></option>
+          </datalist>
+        </div>
+        <p class="info" id="fieldInfo">La page attend la connexion au document Grist et à la table Porta_in.</p>
+      </div>
+    </section>
+
+    <footer class="info" style="padding:0 3px 14px">
+      Source : table Grist <strong>Porta_in</strong>. Le périmètre est limité aux lignes dont la colonne <strong>FSI</strong> contient le booléen natif <strong>TRUE</strong>.
+    </footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    /* =====================================================================
+       CONFIGURATION MÉTIER ET CONNEXION
+       Les alias ci-dessous permettent de reconnaître plusieurs conventions
+       de nommage de colonnes sans dépendre de leur ordre dans Grist.
+       ===================================================================== */
+    const CONFIG = Object.freeze({
+      tableId: "Porta_in",
+      statusInProgress: "Portabilité OK Mise à jour SIM En cours",
+      statusFinalized: "Portabilités OK Mise à jour SIM Finalisée",
+      inProgressOrderState: "InProgress",
+      pendingActivities: [
+        "CR9R-Telecharger et activer profil STORM reponse",
+        "PR1R-Remplacer PLMN du profil RRF d'une SIM"
+      ],
+      columns: {
+        fsi: { aliases: ["FSI", "fsi"] },
+        status: { aliases: ["Statut détaillé", "Statut_detaille", "statut_detaille"] },
+        targetDate: { aliases: ["target_date_day", "target date day", "Date portage", "date_portage"] },
+        orderState: { aliases: ["etat_cmde", "Etat_cmde", "Etat commande", "order_state"] },
+        currentActivity: { aliases: ["current_activity", "current activity", "Current Activity", "Activité en cours", "Activite en cours"] },
+        simNumber: { aliases: ["msisdn", "MSISDN"] },
+        businessKey: { aliases: ["business_key", "Business Key"] },
+        eo: { aliases: ["cu_eo_name", "eo_name", "EO", "eo", "Entité organisationnelle", "Entite organisationnelle"] },
+        dp: { aliases: ["DP", "dp", "Direction de programme", "Direction Programme"] },
+        completionDate: { aliases: ["DATE MAJ SIM", "Date MAJ SIM", "date_maj_sim", "date_maj_sim_day"] },
+        fallbackCompletionDate: { aliases: ["Date fin CMDE", "date_fin_cmde", "Date fin commande", "date_fin_commande"] }
+      }
+    });
+
+    const $ = id => document.getElementById(id);
+    const numberFormat = new Intl.NumberFormat("fr-FR");
+    const formatNumber = value => numberFormat.format(Number(value) || 0);
+    const normalize = value => String(value ?? "").toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+    const squash = value => normalize(value).replace(/[^a-z0-9]+/g, "");
+    const isStrictTrue = value => value === true;
+    const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
+    const LONG_WAIT_THRESHOLD_DAYS = 20;
+
+    let COLS = {};
+    let ROWS = [];
+    let LIFECYCLES = [];
+    let EXCLUDED_ROWS = [];
+    let QUALITY = {};
+    let PERIOD_DATA = [];
+    let lastSync = null;
+    let gristApiPromise = null;
+    let gristReady = false;
+    let syncLock = false;
+
+    const STATUS_PROGRESS_KEY = squash(CONFIG.statusInProgress);
+    const STATUS_FINAL_KEY = squash(CONFIG.statusFinalized);
+    const ORDER_IN_PROGRESS_KEY = squash(CONFIG.inProgressOrderState);
+    const ACTIVITY_STORM_KEY = squash(CONFIG.pendingActivities[0]);
+    const ACTIVITY_PLMN_KEY = squash(CONFIG.pendingActivities[1]);
+
+    /* =====================================================================
+       UTILITAIRES DE DATE
+       On normalise toutes les dates à la journée locale, car le déclencheur
+       d'entrée du stock est le jour de portage et non l'heure du changement.
+       ===================================================================== */
+    function makeLocalDate(year, monthIndex, day) {
+      const date = new Date(year, monthIndex, day);
+      if (date.getFullYear() !== year || date.getMonth() !== monthIndex || date.getDate() !== day) return null;
+      date.setHours(0, 0, 0, 0);
+      return date;
+    }
+
+    function parseDate(value) {
+      if (value == null || value === "") return null;
+      if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return null;
+        return makeLocalDate(value.getFullYear(), value.getMonth(), value.getDate());
+      }
+      if (typeof value === "number" && Number.isFinite(value)) {
+        // Tolérance des valeurs sérialisées de type Excel, puis timestamps Unix Grist.
+        if (value >= 20000 && value <= 80000) {
+          const utc = new Date(EXCEL_EPOCH_UTC + Math.round(value * 86400000));
+          return makeLocalDate(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+        }
+        const parsed = new Date(value > 1e12 ? value : value * 1000);
+        if (Number.isNaN(parsed.getTime())) return null;
+        return makeLocalDate(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      }
+
+      const text = String(value).trim();
+      let match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) return makeLocalDate(+match[1], +match[2] - 1, +match[3]);
+      match = text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})/);
+      if (match) return makeLocalDate(+match[3], +match[2] - 1, +match[1]);
+      const parsed = new Date(text);
+      if (Number.isNaN(parsed.getTime())) return null;
+      return makeLocalDate(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+
+    const cloneDate = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const addDays = (date, count) => {
+      const result = cloneDate(date);
+      result.setDate(result.getDate() + count);
+      return result;
+    };
+    const dayISO = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const formatDay = date => date.toLocaleDateString("fr-FR");
+    const formatShortDay = date => date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+
+    function weekStart(date) {
+      const result = cloneDate(date);
+      result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
+      return result;
+    }
+
+    function isoWeek(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const day = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - day);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    /* =====================================================================
+       SÉLECTION DES COLONNES ET CONNEXION À GRIST
+       ===================================================================== */
+    function resolveColumns(keys) {
+      const resolved = {};
+      for (const [role, definition] of Object.entries(CONFIG.columns)) {
+        resolved[role] = "";
+        for (const alias of definition.aliases) {
+          const wanted = squash(alias);
+          const match = keys.find(key => squash(key) === wanted);
+          if (match) { resolved[role] = match; break; }
+        }
+      }
+      COLS = resolved;
+    }
+
+    function gristApiCandidates() {
+      const candidates = [];
+      try {
+        const ancestors = window.location.ancestorOrigins;
+        if (ancestors && ancestors.length) candidates.push(new URL("/grist-plugin-api.js", ancestors[0]).href);
+      } catch (_) { /* ancestorOrigins n'est pas disponible dans tous les navigateurs. */ }
+      try {
+        if (document.referrer) candidates.push(new URL("/grist-plugin-api.js", new URL(document.referrer).origin).href);
+      } catch (_) { /* Le repli public est tenté ci-dessous. */ }
+      candidates.push("https://docs.getgrist.com/grist-plugin-api.js");
+      return [...new Set(candidates)];
+    }
+
+    function loadGristApi() {
+      if (window.grist) return Promise.resolve(true);
+      if (gristApiPromise) return gristApiPromise;
+      gristApiPromise = new Promise(resolve => {
+        const candidates = gristApiCandidates();
+        let index = 0;
+        const tryNext = () => {
+          if (window.grist) return resolve(true);
+          if (index >= candidates.length) return resolve(false);
+          const script = document.createElement("script");
+          script.src = candidates[index++];
+          script.async = true;
+          script.onload = () => window.grist ? resolve(true) : tryNext();
+          script.onerror = () => { script.remove(); tryNext(); };
+          document.head.appendChild(script);
+        };
+        tryNext();
+      }).then(loaded => {
+        if (!loaded) gristApiPromise = null;
+        return loaded;
+      });
+      return gristApiPromise;
+    }
+
+    async function fetchGristRows() {
+      const api = window.grist;
+      if (!api) throw new Error("API Grist introuvable. Ouvrez cette page depuis le widget personnalisé Grist.");
+      if (!gristReady) {
+        if (typeof api.ready !== "function") throw new Error("La fonction grist.ready() est indisponible.");
+        // fetchTable lit le document : le widget demande donc l'accès complet.
+        api.ready({ requiredAccess: "full" });
+        gristReady = true;
+      }
+      if (!api.docApi || typeof api.docApi.fetchTable !== "function") {
+        throw new Error("L'accès docApi.fetchTable est indisponible. Vérifiez les permissions du widget.");
+      }
+
+      let raw;
+      try {
+        raw = await api.docApi.fetchTable(CONFIG.tableId);
+      } catch (error) {
+        throw new Error(`Lecture de la table ${CONFIG.tableId} impossible : ${error?.message || error}`);
+      }
+      if (!raw || !Array.isArray(raw.id)) throw new Error(`La table ${CONFIG.tableId} n'a pas renvoyé de données valides.`);
+
+      const keys = Object.keys(raw).filter(key => key !== "id");
+      for (const key of keys) {
+        if (!Array.isArray(raw[key]) || raw[key].length !== raw.id.length) {
+          throw new Error(`La colonne « ${key} » a un format inattendu dans la réponse Grist.`);
+        }
+      }
+      resolveColumns(keys);
+
+      const missing = ["fsi", "status", "targetDate", "orderState"].filter(role => !COLS[role]);
+      if (missing.length) {
+        const labels = missing.map(role => ({
+          fsi: "FSI", status: "Statut détaillé", targetDate: "target_date_day", orderState: "etat_cmde"
+        })[role]);
+        throw new Error(`Colonnes obligatoires introuvables : ${labels.join(", ")}. Colonnes reçues : ${keys.join(", ")}`);
+      }
+
+      const allRows = raw.id.map((id, index) => {
+        const row = { __gristId: id };
+        for (const key of keys) row[key] = raw[key][index];
+        return row;
+      });
+      // Règle héritée du modèle de suivi : seul le booléen natif TRUE est retenu.
+      ROWS = allRows.filter(row => row[COLS.fsi] === true);
+      return ROWS;
+    }
+
+    /* =====================================================================
+       CONSTRUCTION DES CYCLES DE STOCK
+       Une ligne source représente un dossier/SIM suivie. L'événement d'entrée
+       est daté à target_date_day. La sortie ne se produit que pour le statut
+       finalisé, à la date de mise à jour SIM (ou à défaut fin de commande).
+       Les cas impossibles à dater sont exclus du calcul et signalés dans la
+       zone de qualité : aucune date n'est inventée.
+       ===================================================================== */
+    function getActivityCategory(activityValue) {
+      const activityKey = squash(activityValue);
+      if (activityKey === ACTIVITY_STORM_KEY) return "storm";
+      if (activityKey === ACTIVITY_PLMN_KEY) return "plmn";
+      return "";
+    }
+
+    /**
+     * Statuts hors périmètre du stock : ils restent visibles dans des KPI dédiés,
+     * mais ne génèrent ni entrée, ni sortie, ni anomalie de cycle.
+     * Le test tolère les variantes d'accents et les libellés complets/abrégés.
+     */
+    function getOutOfStockStatusKind(statusValue) {
+      const key = squash(statusValue);
+      if (!key) return "";
+      if (key.includes("nonprogramme")) return "nonProgrammed";
+      if (key.includes("annul")) return "cancelled";
+      return "";
+    }
+
+    function buildLifecycles(rows) {
+      const result = [];
+      const excluded = [];
+      const quality = {
+        sourceRows: rows.length,
+        candidates: 0,
+        included: 0,
+        missingEntryDate: 0,
+        missingExitDate: 0,
+        invalidChronology: 0,
+        excludedNotInStockLifecycle: 0,
+        anomalousActivity: 0,
+        missingActivity: 0,
+        finalizedWithoutActivity: 0,
+        finalizedWithUnrecognizedActivity: 0,
+        activityMatches: 0,
+        orderInProgressMatches: 0,
+        statusInProgressMatches: 0,
+        finalizedMatches: 0,
+        fallbackExitDateUsed: 0,
+        nonProgrammedRows: 0,
+        cancelledRows: 0
+      };
+
+      for (const row of rows) {
+        const outOfStockStatus = getOutOfStockStatusKind(row[COLS.status]);
+        if (outOfStockStatus === "nonProgrammed") {
+          quality.nonProgrammedRows++;
+          continue;
+        }
+        if (outOfStockStatus === "cancelled") {
+          quality.cancelledRows++;
+          continue;
+        }
+
+        const statusKey = squash(row[COLS.status]);
+        const orderStateKey = squash(row[COLS.orderState]);
+        const activityValue = COLS.currentActivity ? String(row[COLS.currentActivity] ?? "").trim() : "";
+        const activityKey = squash(activityValue);
+        const category = getActivityCategory(activityValue);
+        const targetDate = parseDate(row[COLS.targetDate]);
+        const isProgressStatus = statusKey === STATUS_PROGRESS_KEY;
+        const isFinalStatus = statusKey === STATUS_FINAL_KEY;
+        const isOrderInProgress = orderStateKey === ORDER_IN_PROGRESS_KEY;
+        const hasLifecycleSignal = isProgressStatus || isFinalStatus || isOrderInProgress || Boolean(activityKey);
+
+        const reasons = [];
+        const reasonCodes = [];
+        if (!hasLifecycleSignal) {
+          reasons.push("La ligne ne correspond pas à un signal d'entrée dans le cycle (statut, état InProgress ou activité attendue).");
+          reasonCodes.push("outside_rules");
+          quality.excludedNotInStockLifecycle++;
+        } else {
+          quality.candidates++;
+          if (isProgressStatus) quality.statusInProgressMatches++;
+          if (isFinalStatus) quality.finalizedMatches++;
+          if (isOrderInProgress) quality.orderInProgressMatches++;
+
+          // Une activité n'est exigée que tant que la SIM est en attente.
+          // Après finalisation, current_activity est normalement vide : la ligne
+          // reste un cycle valide et sa sortie doit être comptée. Si son ancienne
+          // catégorie n'est plus disponible, on la ventile explicitement dans
+          // catégorie interne distincte pour préserver le stock total sans
+          // attribuer arbitrairement une activité qui n'est plus connue.
+          let lifecycleCategory = category;
+          if (isFinalStatus) {
+            if (!activityValue) quality.finalizedWithoutActivity++;
+            else if (!category) quality.finalizedWithUnrecognizedActivity++;
+            if (!lifecycleCategory) lifecycleCategory = "unclassified";
+            if (category) quality.activityMatches++;
+          } else if (!category) {
+            if (activityValue) {
+              reasons.push(`Activité anomale : « ${activityValue} » ne correspond ni à l'attente BT STORM ni à l'attente PLMN.`);
+              reasonCodes.push("activity_unknown");
+              quality.anomalousActivity++;
+            } else {
+              reasons.push("Activité absente : impossible de classer la SIM dans Attente BT STORM ou Attente PLMN.");
+              reasonCodes.push("activity_missing");
+              quality.missingActivity++;
+            }
+          } else {
+            quality.activityMatches++;
+          }
+
+          if (!targetDate) {
+            reasons.push("Date d'entrée invalide ou absente dans target_date_day.");
+            reasonCodes.push("missing_entry_date");
+            quality.missingEntryDate++;
+          }
+
+          let exitDate = null;
+          if (isFinalStatus) {
+            const primaryExit = COLS.completionDate ? parseDate(row[COLS.completionDate]) : null;
+            const fallbackExit = COLS.fallbackCompletionDate ? parseDate(row[COLS.fallbackCompletionDate]) : null;
+            exitDate = primaryExit || fallbackExit;
+            if (!primaryExit && fallbackExit) quality.fallbackExitDateUsed++;
+            if (!exitDate) {
+              reasons.push("Statut finalisé mais date de sortie absente (Date MAJ SIM et Date fin CMDE).");
+              reasonCodes.push("missing_exit_date");
+              quality.missingExitDate++;
+            } else if (targetDate && exitDate < targetDate) {
+              reasons.push("Chronologie incohérente : la date de sortie précède la date de portage.");
+              reasonCodes.push("invalid_chronology");
+              quality.invalidChronology++;
+            }
+          }
+
+          if (!reasons.length && targetDate && lifecycleCategory) {
+            const sim = COLS.simNumber ? String(row[COLS.simNumber] ?? "").trim() : "";
+            const businessKey = COLS.businessKey ? String(row[COLS.businessKey] ?? "").trim() : "";
+            const eo = COLS.eo ? String(row[COLS.eo] ?? "").trim() : "";
+            const dp = COLS.dp ? String(row[COLS.dp] ?? "").trim() : "";
+            result.push({
+              id: String(row.__gristId ?? businessKey ?? sim ?? result.length),
+              sim: sim || "SIM non renseignée",
+              businessKey,
+              eo,
+              dp,
+              entryDate: targetDate,
+              exitDate,
+              status: String(row[COLS.status] ?? ""),
+              activity: activityValue,
+              category: lifecycleCategory
+            });
+            quality.included++;
+          }
+        }
+
+        if (reasons.length) {
+          excluded.push({
+            row,
+            reasonCodes,
+            reasons,
+            id: row.__gristId,
+            businessKey: COLS.businessKey ? String(row[COLS.businessKey] ?? "").trim() : "",
+            sim: COLS.simNumber ? String(row[COLS.simNumber] ?? "").trim() : ""
+          });
+        }
+      }
+
+      quality.excluded = excluded.length;
+      QUALITY = quality;
+      LIFECYCLES = result;
+      EXCLUDED_ROWS = excluded;
+      return result;
+    }
+
+    /* =====================================================================
+       AGRÉGATION TEMPORELLE
+       Les intervalles sont inclusifs. Le stock à l'ouverture d'un intervalle
+       est calculé juste avant son premier jour ; le stock de clôture inclut
+       les entrées et sorties intervenues jusqu'au dernier jour inclus.
+       ===================================================================== */
+    function makeBuckets(startDate, endDate, granularity) {
+      const buckets = [];
+      let cursor = cloneDate(startDate);
+      while (cursor <= endDate) {
+        let bucketStart;
+        let bucketEnd;
+        let key;
+        let label;
+
+        if (granularity === "week") {
+          const monday = weekStart(cursor);
+          const sunday = addDays(monday, 6);
+          bucketStart = cursor;
+          bucketEnd = sunday < endDate ? sunday : cloneDate(endDate);
+          const week = String(isoWeek(monday)).padStart(2, "0");
+          key = dayISO(monday);
+          label = `s${week}`;
+        } else if (granularity === "month") {
+          const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+          const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
+          bucketStart = cursor;
+          bucketEnd = last < endDate ? last : cloneDate(endDate);
+          key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+          label = cursor.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+        } else {
+          bucketStart = cloneDate(cursor);
+          bucketEnd = cloneDate(cursor);
+          key = dayISO(cursor);
+          label = formatShortDay(cursor);
+        }
+
+        buckets.push({ key, label, start: bucketStart, end: bucketEnd, opening: 0, entries: 0, exits: 0, net: 0, closing: 0 });
+        cursor = addDays(bucketEnd, 1);
+      }
+      return buckets;
+    }
+
+    function stockBefore(date) {
+      const stock = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
+      for (const item of LIFECYCLES) {
+        if (item.entryDate < date && (!item.exitDate || item.exitDate >= date)) {
+          stock[item.category]++;
+        }
+      }
+      stock.total = stock.storm + stock.plmn + stock.unclassified;
+      return stock;
+    }
+
+    function aggregatePeriod(startDate, endDate, granularity) {
+      if (startDate > endDate) throw new Error("La date de début doit être antérieure ou égale à la date de fin.");
+      const buckets = makeBuckets(startDate, endDate, granularity);
+      const bucketByKey = new Map(buckets.map((bucket, index) => [bucket.key, index]));
+      const createFlow = () => ({ storm: 0, plmn: 0, unclassified: 0 });
+      const entriesByBucket = buckets.map(createFlow);
+      const exitsByBucket = buckets.map(createFlow);
+
+      // Une seule passe sur les cycles : chaque événement est affecté à son bucket et à sa catégorie.
+      const bucketKeyForDate = date => {
+        if (granularity === "week") return dayISO(weekStart(date));
+        if (granularity === "month") return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        return dayISO(date);
+      };
+      for (const item of LIFECYCLES) {
+        if (item.entryDate >= startDate && item.entryDate <= endDate) {
+          const index = bucketByKey.get(bucketKeyForDate(item.entryDate));
+          if (index !== undefined) entriesByBucket[index][item.category]++;
+        }
+        if (item.exitDate && item.exitDate >= startDate && item.exitDate <= endDate) {
+          const index = bucketByKey.get(bucketKeyForDate(item.exitDate));
+          if (index !== undefined) exitsByBucket[index][item.category]++;
+        }
+      }
+
+      let opening = stockBefore(startDate);
+      for (let index = 0; index < buckets.length; index++) {
+        const bucket = buckets[index];
+        const entry = entriesByBucket[index];
+        const exit = exitsByBucket[index];
+        bucket.openingStorm = opening.storm;
+        bucket.openingPlmn = opening.plmn;
+        bucket.openingUnclassified = opening.unclassified;
+        bucket.opening = opening.total;
+        bucket.entriesStorm = entry.storm;
+        bucket.entriesPlmn = entry.plmn;
+        bucket.entriesUnclassified = entry.unclassified;
+        bucket.entries = entry.storm + entry.plmn + entry.unclassified;
+        bucket.exitsStorm = exit.storm;
+        bucket.exitsPlmn = exit.plmn;
+        bucket.exitsUnclassified = exit.unclassified;
+        bucket.exits = exit.storm + exit.plmn + exit.unclassified;
+        bucket.net = bucket.entries - bucket.exits;
+        bucket.closingStorm = bucket.openingStorm + bucket.entriesStorm - bucket.exitsStorm;
+        bucket.closingPlmn = bucket.openingPlmn + bucket.entriesPlmn - bucket.exitsPlmn;
+        bucket.closingUnclassified = bucket.openingUnclassified + bucket.entriesUnclassified - bucket.exitsUnclassified;
+        bucket.closing = bucket.closingStorm + bucket.closingPlmn + bucket.closingUnclassified;
+        opening = { storm: bucket.closingStorm, plmn: bucket.closingPlmn, unclassified: bucket.closingUnclassified, total: bucket.closing };
+      }
+      PERIOD_DATA = buckets;
+      return buckets;
+    }
+
+    /* =====================================================================
+       GRAPHIQUE SVG : ligne de stock et barres de flux
+       L'axe gauche porte le stock (valeurs positives). L'axe droit porte les
+       variations signées : flux entrants au-dessus de zéro, sorties en dessous.
+       ===================================================================== */
+    /**
+     * Choisit un pas lisible parmi 1, 2, 5, 10 × une puissance de dix.
+     * Le pas minimal est une unité : aucun axe ne présente de fraction de SIM.
+     */
+    function niceIntegerStep(rawStep) {
+      if (!Number.isFinite(rawStep) || rawStep <= 1) return 1;
+      const power = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const fraction = rawStep / power;
+      const candidates = [1, 2, 2.5, 5, 10];
+      const niceFraction = candidates.find(value => value >= fraction) || 10;
+      const step = niceFraction * power;
+      // Une graduation de SIM doit rester entière même pour les petites échelles.
+      return Math.max(1, step < 10 ? Math.ceil(step) : step);
+    }
+
+    function getChartViewMode() {
+      return $("stockDisplayMode")?.value || "total";
+    }
+
+    function getChartValues(row, mode) {
+      // Les flux sont volontairement globaux : ils ne sont pas attribués à
+      // BT STORM ou PLMN, car l'activité précédente peut disparaître à la sortie.
+      // Le mode ne change que la courbe de stock affichée.
+      if (mode === "storm") {
+        return { entries: row.entries, exits: row.exits, opening: row.openingStorm, closing: row.closingStorm };
+      }
+      if (mode === "plmn") {
+        return { entries: row.entries, exits: row.exits, opening: row.openingPlmn, closing: row.closingPlmn };
+      }
+      return { entries: row.entries, exits: row.exits, opening: row.opening, closing: row.closing };
+    }
+
+    function getStockLineSeries(mode) {
+      if (mode === "storm") return [
+        { key: "closingStorm", label: "Attente BT STORM", color: "#000091", width: 3, dash: "" }
+      ];
+      if (mode === "plmn") return [
+        { key: "closingPlmn", label: "Attente PLMN", color: "#E97132", width: 3, dash: "" }
+      ];
+      return [
+        { key: "closingStorm", label: "Attente BT STORM", color: "#000091", width: 2.5, dash: "7 4" },
+        { key: "closingPlmn", label: "Attente PLMN", color: "#E97132", width: 2.5, dash: "7 4" },
+        { key: "closing", label: "Stock total", color: "#101828", width: 3.5, dash: "" }
+      ];
+    }
+
+    function renderChartLegend(mode) {
+      const series = getStockLineSeries(mode);
+      const stockItems = series.map(item =>
+        `<span class="legend-item"><span class="legend-line" style="border-color:${item.color};${item.dash ? `border-top-style:dashed` : ""};border-top-width:${item.width}px"></span>${escapeHtml(item.label)}</span>`
+      ).join("");
+      const flows = `
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--entry)"></span>Entrées</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--exit)"></span>Sorties</span>`;
+      $("chartLegend").innerHTML = stockItems + flows;
+      $("chartInfo").textContent = mode === "total"
+        ? "Vue Total : les stocks Attente BT STORM, Attente PLMN et le stock total sont visibles. Les barres Entrées et Sorties présentent les volumes globaux de chaque période."
+        : mode === "storm"
+          ? "Vue Attente BT STORM : la courbe représente le stock classé sur l'activité CR9R ; les barres Entrées et Sorties restent les volumes globaux de la période."
+          : "Vue Attente PLMN : la courbe représente le stock classé sur l'activité PR1R ; les barres Entrées et Sorties restent les volumes globaux de la période.";
+    }
+
+    function renderChart(rows) {
+      const host = $("chartScroll");
+      const tooltip = $("chartTooltip");
+      const mode = getChartViewMode();
+      const series = getStockLineSeries(mode);
+      renderChartLegend(mode);
+      tooltip.classList.remove("visible");
+      if (!rows.length) {
+        host.innerHTML = '<div class="empty">Aucune donnée à afficher sur la période choisie.</div>';
+        return;
+      }
+
+      const values = rows.map(row => getChartValues(row, mode));
+      const width = Math.max(host.clientWidth || 900, rows.length * 64 + 110);
+      const height = 370;
+      const pad = { left: 66, right: 66, top: 25, bottom: 61 };
+      const plotWidth = width - pad.left - pad.right;
+      const plotHeight = height - pad.top - pad.bottom;
+      const slot = plotWidth / rows.length;
+      const maxStockRaw = Math.max(0, ...rows.flatMap(row => series.map(item => row[item.key] || 0)), ...values.map(value => value.opening));
+      const maxFlowRaw = Math.max(0, ...values.flatMap(value => [value.entries, value.exits]));
+      const stockStep = niceIntegerStep((maxStockRaw || 1) / 5);
+      const stockMax = stockStep * 5;
+      const flowStep = niceIntegerStep(maxFlowRaw || 1);
+      const flowMax = flowStep;
+      const flowMid = pad.top + plotHeight / 2;
+      const flowHalfHeight = plotHeight * .42;
+      const stockY = value => pad.top + plotHeight - (value / stockMax) * plotHeight;
+      const flowHeight = value => (value / flowMax) * flowHalfHeight;
+      const x = index => pad.left + (index + .5) * slot;
+      const barWidth = Math.max(3, Math.min(18, slot * .22));
+      const dateStep = Math.max(1, Math.ceil(rows.length / Math.max(5, Math.floor(plotWidth / 95))));
+
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Évolution du stock de cartes SIM, des Entrées et des Sorties" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`;
+      svg += `<rect x="${pad.left}" y="${pad.top}" width="${plotWidth}" height="${plotHeight}" fill="#ffffff"/>`;
+
+      // Grille et graduations de l'axe gauche : une échelle commune à toutes les séries visibles.
+      for (let tick = 0; tick <= 5; tick++) {
+        const value = stockStep * tick;
+        const y = stockY(value);
+        svg += `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#e7ebf2" stroke-width="1"/>`;
+        svg += `<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" font-size="10" fill="#667085">${formatNumber(value)}</text>`;
+      }
+
+      // Axe droit symétrique : Entrées positives, Sorties négatives.
+      for (let tick = -1; tick <= 1; tick++) {
+        const value = flowStep * tick;
+        const y = flowMid - (value / flowMax) * flowHalfHeight;
+        if (tick === 0) svg += `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#98a2b3" stroke-width="1.5"/>`;
+        svg += `<text x="${width - pad.right + 10}" y="${y + 4}" text-anchor="start" font-size="10" fill="#667085">${formatNumber(value)}</text>`;
+      }
+
+      svg += `<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="#667085" stroke-width="1.6"/>`;
+      svg += `<line x1="${width - pad.right}" y1="${pad.top}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="#667085" stroke-width="1.6"/>`;
+      svg += `<text x="${pad.left}" y="13" font-size="10" font-weight="700" fill="#344054">${mode === "total" ? "Stocks SIM" : mode === "storm" ? "Stock BT STORM" : "Stock PLMN"}</text>`;
+      svg += `<text x="${width - pad.right}" y="13" text-anchor="end" font-size="10" font-weight="700" fill="#344054">Flux (±)</text>`;
+
+      // Barres de flux : les deux flux restent centrés sur le même zéro et le même bucket.
+      rows.forEach((row, index) => {
+        const cx = x(index);
+        const flow = values[index];
+        const entryH = flowHeight(flow.entries);
+        const exitH = flowHeight(flow.exits);
+        if (flow.entries > 0) {
+          svg += `<rect class="flow-bar" data-index="${index}" data-kind="entry" x="${cx - barWidth / 2}" y="${flowMid - entryH}" width="${barWidth}" height="${entryH}" rx="3" fill="#6A6AF5" opacity=".9"/>`;
+        }
+        if (flow.exits > 0) {
+          svg += `<rect class="flow-bar" data-index="${index}" data-kind="exit" x="${cx - barWidth / 2}" y="${flowMid}" width="${barWidth}" height="${exitH}" rx="3" fill="#E97132" opacity=".92"/>`;
+        }
+        if (rows.length <= 12 || index % dateStep === 0 || index === rows.length - 1) {
+          const label = row.label.length > 13 ? row.label.slice(0, 12) + "…" : row.label;
+          svg += `<text x="${cx}" y="${height - 24}" text-anchor="middle" font-size="9.5" fill="#344054" font-weight="600">${escapeHtml(label)}</text>`;
+        }
+      });
+
+      // Les ticks temporels sont placés aux séparations des buckets, jamais au centre des barres.
+      for (let boundary = 1; boundary < rows.length; boundary++) {
+        const tickX = pad.left + boundary * slot;
+        svg += `<line x1="${tickX}" y1="${height - pad.bottom}" x2="${tickX}" y2="${height - pad.bottom + 5}" stroke="#98a2b3" stroke-width="1"/>`;
+      }
+
+      // Une courbe par stock demandé. En vue Total, les deux composantes et le total sont affichés.
+      series.forEach(item => {
+        const linePath = rows.map((row, index) => `${index === 0 ? "M" : "L"} ${x(index)} ${stockY(row[item.key] || 0)}`).join(" ");
+        const dash = item.dash ? ` stroke-dasharray="${item.dash}"` : "";
+        svg += `<path d="${linePath}" fill="none" stroke="${item.color}" stroke-width="${item.width}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
+        rows.forEach((row, index) => {
+          svg += `<circle class="stock-point" data-index="${index}" data-kind="${item.key}" cx="${x(index)}" cy="${stockY(row[item.key] || 0)}" r="${item.key === "closing" ? 4.2 : 3.2}" fill="${item.color}" stroke="#fff" stroke-width="1.3"/>`;
+        });
+      });
+      svg += `</svg>`;
+      host.innerHTML = svg;
+      attachChartInteractions(rows, mode);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function attachChartInteractions(rows, mode) {
+      const host = $("chartScroll");
+      const tooltip = $("chartTooltip");
+      const svg = host.querySelector("svg");
+      if (!svg) return;
+
+      const showTooltip = (target, event) => {
+        const index = Number(target.dataset.index);
+        const row = rows[index];
+        if (!row) return;
+        const flow = getChartValues(row, mode);
+        const kind = target.dataset.kind;
+        let detail = "";
+        if (kind === "entry") detail = `Entrées : ${formatNumber(flow.entries)}`;
+        else if (kind === "exit") detail = `Sorties : ${formatNumber(flow.exits)}`;
+        else if (kind === "closingStorm") detail = `Stock Attente BT STORM : ${formatNumber(row.closingStorm)}`;
+        else if (kind === "closingPlmn") detail = `Stock Attente PLMN : ${formatNumber(row.closingPlmn)}`;
+        else detail = `Stock total : ${formatNumber(row.closing)}`;
+
+        const components = mode === "total"
+          ? `\nBT STORM : ${formatNumber(row.closingStorm)} · PLMN : ${formatNumber(row.closingPlmn)}`
+          : "";
+        tooltip.textContent = `${row.label}\n${detail}\nStock suivi à l'ouverture : ${formatNumber(flow.opening)}\nVariation nette globale : ${flow.entries - flow.exits >= 0 ? "+" : "−"}${formatNumber(Math.abs(flow.entries - flow.exits))}\nStock suivi à la clôture : ${formatNumber(flow.closing)}\nEntrées : ${formatNumber(flow.entries)} · Sorties : ${formatNumber(flow.exits)}${components}`;
+        tooltip.classList.add("visible");
+        const wrapRect = $("chartWrap").getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const pointerX = event && Number.isFinite(event.clientX) ? event.clientX - wrapRect.left : targetRect.left + targetRect.width / 2 - wrapRect.left;
+        const pointerY = event && Number.isFinite(event.clientY) ? event.clientY - wrapRect.top : targetRect.top - wrapRect.top;
+        const maxLeft = Math.max(8, $("chartWrap").clientWidth - tooltip.offsetWidth - 8);
+        tooltip.style.left = `${Math.max(8, Math.min(maxLeft, pointerX + 12))}px`;
+        tooltip.style.top = `${Math.max(8, pointerY - tooltip.offsetHeight - 10)}px`;
+      };
+
+      svg.querySelectorAll(".flow-bar, .stock-point").forEach(element => {
+        element.addEventListener("pointerenter", event => showTooltip(element, event));
+        element.addEventListener("pointermove", event => showTooltip(element, event));
+        element.addEventListener("pointerleave", () => tooltip.classList.remove("visible"));
+        element.addEventListener("focus", event => showTooltip(element, event));
+        element.setAttribute("tabindex", "0");
+        element.setAttribute("role", "img");
+      });
+    }
+
+    /* =====================================================================
+       TABLEAU ET EXPORT CSV
+       Les mêmes agrégats alimentent le graphique, le tableau et l'export afin
+       d'éviter les écarts de calcul entre les différentes représentations.
+       ===================================================================== */
+    function formatPercent(value) {
+      return `${value.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+    }
+
+    function getVariationPercent(row) {
+      // Le stock d'ouverture est le stock de clôture de la période précédente.
+      // Si ce stock est nul, une variation en % n'est pas définie.
+      return row.opening > 0 ? (row.net / row.opening) * 100 : null;
+    }
+
+    function renderTable(rows) {
+      const tbody = $("stockTable").querySelector("tbody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="11">Aucune donnée pour cette période.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(row => {
+        const percent = getVariationPercent(row);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(row.label)}</strong></td>
+            <td class="num">${formatNumber(row.openingStorm)}</td>
+            <td class="num">${formatNumber(row.openingPlmn)}</td>
+            <td class="num"><strong>${formatNumber(row.opening)}</strong></td>
+            <td class="num positive">${row.entries ? "+" : ""}${formatNumber(row.entries)}</td>
+            <td class="num negative">${row.exits ? "−" : ""}${formatNumber(row.exits)}</td>
+            <td class="num ${row.net > 0 ? "positive" : row.net < 0 ? "negative" : ""}">${netSign(row.net)}${formatNumber(Math.abs(row.net))}</td>
+            <td class="num ${percent === null ? "muted-cell" : percent > 0 ? "positive" : percent < 0 ? "negative" : ""}">${percent === null ? "—" : formatPercent(percent)}</td>
+            <td class="num">${formatNumber(row.closingStorm)}</td>
+            <td class="num">${formatNumber(row.closingPlmn)}</td>
+            <td class="num"><strong>${formatNumber(row.closing)}</strong></td>
+          </tr>`;
+      }).join("");
+
+      const sum = key => rows.reduce((total, row) => total + row[key], 0);
+      const opening = rows[0].opening;
+      const entries = sum("entries");
+      const exits = sum("exits");
+      const net = entries - exits;
+      const percent = opening > 0 ? net / opening * 100 : null;
+      const last = rows[rows.length - 1];
+      tbody.insertAdjacentHTML("beforeend", `
+        <tr class="total-row">
+          <td>Total période</td>
+          <td class="num">${formatNumber(rows[0].openingStorm)}</td>
+          <td class="num">${formatNumber(rows[0].openingPlmn)}</td>
+          <td class="num">${formatNumber(opening)}</td>
+          <td class="num positive">+${formatNumber(entries)}</td>
+          <td class="num negative">−${formatNumber(exits)}</td>
+          <td class="num ${net > 0 ? "positive" : net < 0 ? "negative" : ""}">${netSign(net)}${formatNumber(Math.abs(net))}</td>
+          <td class="num ${percent === null ? "muted-cell" : percent > 0 ? "positive" : percent < 0 ? "negative" : ""}">${percent === null ? "—" : formatPercent(percent)}</td>
+          <td class="num">${formatNumber(last.closingStorm)}</td>
+          <td class="num">${formatNumber(last.closingPlmn)}</td>
+          <td class="num">${formatNumber(last.closing)}</td>
+        </tr>`);
+    }
+
+    /**
+     * Exporte les lignes exclues actuellement visibles dans le panneau qualité.
+     * L'export suit les filtres de motif et de recherche appliqués à l'écran.
+     */
+    function exportExcludedCsv() {
+      const items = getFilteredExcludedRows();
+      if (!items.length) return toast("Aucune ligne non prise en compte à exporter pour ces filtres.");
+
+      const roleColumns = [
+        ["EO", COLS.eo], ["DP", COLS.dp], ["Statut détaillé", COLS.status],
+        ["État commande", COLS.orderState], ["Current activity", COLS.currentActivity],
+        ["target_date_day", COLS.targetDate], ["Date MAJ SIM", COLS.completionDate],
+        ["Date fin CMDE", COLS.fallbackCompletionDate], ["MSISDN", COLS.simNumber],
+        ["business_key", COLS.businessKey]
+      ].filter(([, column], index, all) => column && all.findIndex(([, candidate]) => candidate === column) === index);
+
+      const matrix = [
+        ["ID Grist", ...roleColumns.map(([label]) => label), "Motif(s) du non-comptage"],
+        ...items.map(item => [
+          item.id,
+          ...roleColumns.map(([, column]) => item.row[column] ?? ""),
+          item.reasons.join(" | ")
+        ])
+      ];
+      const content = matrix.map(line => line.map(value => {
+        let text = String(value ?? "");
+        // Neutralise les formules CSV potentielles dans les champs texte issus de Grist.
+        if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      }).join(";")).join("\r\n");
+      const blob = new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "lignes-non-prises-en-compte-stock-sim.csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      toast(`${formatNumber(items.length)} ligne(s) exclue(s) exportée(s).`);
+    }
+
+    function exportTableCsv() {
+      if (!PERIOD_DATA.length) return toast("Aucune ligne à exporter.");
+      const headers = [
+        "Période", "Stock ouverture · Attente BT STORM", "Stock ouverture · Attente PLMN", "Stock ouverture · Total",
+        "Entrées", "Sorties", "Variation nette", "Variation %",
+        "Stock clôture · Attente BT STORM", "Stock clôture · Attente PLMN", "Stock clôture · Total"
+      ];
+      const matrix = [headers, ...PERIOD_DATA.map(row => [
+        row.label, row.openingStorm, row.openingPlmn, row.opening,
+        row.entries, row.exits, row.net,
+        getVariationPercent(row) === null ? "" : getVariationPercent(row).toFixed(1),
+        row.closingStorm, row.closingPlmn, row.closing
+      ])];
+      const content = matrix.map(line => line.map(value => {
+        let text = String(value ?? "");
+        if (typeof value === "string" && /^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      }).join(";")).join("\r\n");
+      const blob = new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "suivi-stock-sim-portabilites.csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    /* =====================================================================
+       QUALITÉ DES DONNÉES ET RENDU GLOBAL
+       Les compteurs de contrôle permettent de repérer les dossiers éligibles
+       mais non exploitables faute de date d'entrée/sortie.
+       ===================================================================== */
+    const EXCLUDED_REASON_LABELS = Object.freeze({
+      outside_rules: "Hors critères du cycle de mise à jour",
+      activity_unknown: "Activité anomale / non reconnue",
+      activity_missing: "Activité absente",
+      missing_entry_date: "Date target_date_day absente ou invalide",
+      missing_exit_date: "Date de sortie absente pour une ligne finalisée",
+      invalid_chronology: "Date de sortie antérieure à la date de portage"
+    });
+    const EXCLUDED_DISPLAY_LIMIT = 300;
+
+    /**
+     * Différence en jours calendaires, indépendante des changements d'heure
+     * (heure d'été / heure d'hiver). Les dates sont comparées à minuit UTC.
+     */
+    function calendarDaysBetween(startDate, endDate) {
+      const startUtc = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      const endUtc = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      return Math.floor((endUtc - startUtc) / 86400000);
+    }
+
+    /**
+     * Liste les SIM toujours en attente au jour courant depuis plus de
+     * LONG_WAIT_THRESHOLD_DAYS. Les cycles ayant une date de sortie ne sont
+     * pas considérés comme en attente.
+     */
+    function renderLongWaitCards(referenceDate = new Date()) {
+      const today = cloneDate(referenceDate);
+      const overdue = ROWS.map(row => {
+        const statusValue = row[COLS.status];
+        const statusKey = squash(statusValue);
+        const orderStateKey = squash(row[COLS.orderState]);
+        const activity = COLS.currentActivity ? String(row[COLS.currentActivity] ?? "").trim() : "";
+        const activityKey = squash(activity);
+        const targetDate = parseDate(row[COLS.targetDate]);
+        const statusKind = getOutOfStockStatusKind(statusValue);
+        const isFinalized = statusKey === STATUS_FINAL_KEY;
+        const activityCategory = getActivityCategory(activity);
+        const isPendingSignal = statusKey === STATUS_PROGRESS_KEY
+          || orderStateKey === ORDER_IN_PROGRESS_KEY
+          || Boolean(activityCategory);
+        const waitingDays = targetDate ? calendarDaysBetween(targetDate, today) : -1;
+
+        return {
+          row,
+          eo: COLS.eo ? String(row[COLS.eo] ?? "").trim() : "",
+          dp: COLS.dp ? String(row[COLS.dp] ?? "").trim() : "",
+          entryDate: targetDate,
+          waitingDays,
+          activity,
+          status: String(statusValue ?? ""),
+          businessKey: COLS.businessKey ? String(row[COLS.businessKey] ?? "").trim() : "",
+          sim: COLS.simNumber ? String(row[COLS.simNumber] ?? "").trim() : "",
+          isPending: statusKind === "" && !isFinalized && isPendingSignal
+        };
+      })
+        // La liste d'alerte part des lignes FSI brutes, pas seulement des cycles
+        // intégrés au stock : une activité absente/anomale reste donc visible.
+        .filter(item => item.isPending && item.entryDate && item.entryDate <= today
+          && item.waitingDays > LONG_WAIT_THRESHOLD_DAYS)
+        .sort((a, b) => b.waitingDays - a.waitingDays || a.entryDate - b.entryDate);
+
+      $("longWaitCount").textContent = `${formatNumber(overdue.length)} SIM ${overdue.length > 1 ? "concernées" : "concernée"}`;
+      $("longWaitHint").textContent = overdue.length
+        ? `Au ${formatDay(today)} · attente strictement supérieure à ${LONG_WAIT_THRESHOLD_DAYS} jours calendaires · classement du plus ancien au plus récent.`
+        : `Au ${formatDay(today)} · aucune SIM actuellement en attente depuis plus de ${LONG_WAIT_THRESHOLD_DAYS} jours calendaires.`;
+
+      const tbody = $("longWaitTable").querySelector("tbody");
+      if (!overdue.length) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="7">Aucune carte SIM ne dépasse le seuil de 20 jours calendaires.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = overdue.map(item => `
+        <tr title="Statut : ${escapeHtml(item.status || "non renseigné")}">
+          <td>${escapeHtml(item.eo || "EO non renseignée")}</td>
+          <td><strong>${escapeHtml(item.dp || "DP non renseignée")}</strong></td>
+          <td>${formatDay(item.entryDate)}</td>
+          <td class="num age">${formatNumber(item.waitingDays)} j</td>
+          <td class="activity">${escapeHtml(item.activity || "Activité non renseignée")}</td>
+          <td class="identifier">${escapeHtml(item.businessKey || "—")}</td>
+          <td class="identifier">${escapeHtml(item.sim || "—")}</td>
+        </tr>`).join("");
+    }
+
+    function renderQuality() {
+      const q = QUALITY;
+      const cards = [
+        ["Lignes FSI", q.sourceRows || 0],
+        ["Cycles reconstitués", q.included || 0],
+        ["Lignes non prises en compte", q.excluded || 0],
+        ["Activités anomales", q.anomalousActivity || 0],
+        ["Finalisées sans activité connue", (q.finalizedWithoutActivity || 0) + (q.finalizedWithUnrecognizedActivity || 0)],
+        ["Dates d'entrée manquantes", q.missingEntryDate || 0],
+        ["Dates de sortie manquantes", q.missingExitDate || 0],
+        ["Chronologies invalides", q.invalidChronology || 0]
+      ];
+      $("diagnostics").innerHTML = cards.map(([label, value]) => `
+        <div class="diag"><div class="label">${escapeHtml(label)}</div><div class="value">${formatNumber(value)}</div></div>`).join("");
+
+      const warnings = [];
+      if (!COLS.currentActivity) warnings.push("Colonne current_activity non détectée : impossible de distinguer les stocks Attente BT STORM et Attente PLMN.");
+      if (!COLS.eo) warnings.push("Colonne EO non détectée : la liste des attentes de plus de 20 jours affichera « EO non renseignée ». ");
+      if (!COLS.dp) warnings.push("Colonne DP non détectée : la liste des attentes de plus de 20 jours affichera « DP non renseignée ». ");
+      if (!COLS.completionDate && !COLS.fallbackCompletionDate) warnings.push("Aucune colonne Date MAJ SIM / Date fin CMDE détectée : les sorties des lignes finalisées ne peuvent pas être datées.");
+      if (q.anomalousActivity) warnings.push(`${formatNumber(q.anomalousActivity)} ligne(s) candidates portent une activité différente des deux activités attendues. Elles sont signalées comme anomales et exclues du stock.`);
+      if (q.missingActivity) warnings.push(`${formatNumber(q.missingActivity)} ligne(s) encore en attente n'ont pas de current_activity renseignée.`);
+      if (q.missingEntryDate) warnings.push(`${formatNumber(q.missingEntryDate)} ligne(s) candidates sans target_date_day valide ont été exclues du calcul.`);
+      if (q.missingExitDate) warnings.push(`${formatNumber(q.missingExitDate)} ligne(s) finalisées sans date de sortie valide ont été exclues du calcul historique.`);
+      if (q.invalidChronology) warnings.push(`${formatNumber(q.invalidChronology)} ligne(s) ont une date de sortie antérieure à la date de portage et ont été exclues.`);
+      if (q.fallbackExitDateUsed) warnings.push(`${formatNumber(q.fallbackExitDateUsed)} sortie(s) datée(s) avec Date fin CMDE faute de Date MAJ SIM.`);
+      $("qualityWarning").hidden = warnings.length === 0;
+      $("qualityWarning").textContent = warnings.join(" ");
+
+      const details = [
+        `Table : ${CONFIG.tableId}`,
+        `FSI : ${COLS.fsi || "introuvable"}`,
+        `Statut : ${COLS.status || "introuvable"}`,
+        `target_date_day : ${COLS.targetDate || "introuvable"}`,
+        `État commande : ${COLS.orderState || "introuvable"}`,
+        `current_activity : ${COLS.currentActivity || "non détectée"}`,
+        `EO : ${COLS.eo || "non détectée"}`,
+        `DP : ${COLS.dp || "non détectée"}`,
+        `Date de sortie : ${COLS.completionDate || COLS.fallbackCompletionDate || "non détectée"}`
+      ];
+      $("fieldInfo").textContent = details.join(" · ");
+      $("qualityHint").textContent = `${formatNumber(q.candidates || 0)} ligne(s) candidates · ${formatNumber(q.excludedNotInStockLifecycle || 0)} ligne(s) hors critères du cycle · ${formatNumber(q.nonProgrammedRows || 0)} non programmée(s) et ${formatNumber(q.cancelledRows || 0)} annulée(s) exclue(s) volontairement du stock · ${formatNumber((q.finalizedWithoutActivity || 0) + (q.finalizedWithUnrecognizedActivity || 0))} finalisée(s) sans activité connue (cas normal).`;
+      const excludedPanelOpen = !$ ("excludedPanel").hidden;
+      $("toggleExcludedBtn").disabled = EXCLUDED_ROWS.length === 0 && !excludedPanelOpen;
+      $("exportExcludedBtn").disabled = EXCLUDED_ROWS.length === 0;
+      $("toggleExcludedBtn").textContent = `${excludedPanelOpen ? "Masquer" : "Afficher"} les lignes non prises en compte (${formatNumber(EXCLUDED_ROWS.length)})`;
+      renderExcludedTable();
+    }
+
+    function getFilteredExcludedRows() {
+      const selectedReason = $("excludedReasonFilter").value;
+      const query = normalize($("excludedSearch").value);
+      return EXCLUDED_ROWS.filter(item => {
+        if (selectedReason && !item.reasonCodes.includes(selectedReason)) return false;
+        if (!query) return true;
+        const row = item.row;
+        const values = [item.businessKey, item.sim, item.reasons.join(" ")];
+        for (const role of ["status", "orderState", "currentActivity", "targetDate", "completionDate", "fallbackCompletionDate"]) {
+          if (COLS[role]) values.push(row[COLS[role]]);
+        }
+        return values.some(value => normalize(value).includes(query));
+      });
+    }
+
+    function dateEditorValue(value) {
+      const date = parseDate(value);
+      return date ? dayISO(date) : "";
+    }
+
+    function excludedEditor(row, role, type = "text", listId = "") {
+      const column = COLS[role];
+      if (!column) return '<span class="muted-cell">Colonne absente</span>';
+      const value = type === "date" ? dateEditorValue(row[column]) : String(row[column] ?? "");
+      const listAttr = listId ? ` list="${listId}"` : "";
+      return `<input type="${type}" data-edit-role="${role}" value="${escapeHtml(value)}"${listAttr} aria-label="Modifier ${escapeHtml(column)}">`;
+    }
+
+    function renderExcludedTable() {
+      const tbody = $("excludedTable").querySelector("tbody");
+      const reasonSelect = $("excludedReasonFilter");
+      const previousReason = reasonSelect.value;
+      const knownReasons = [...new Set(EXCLUDED_ROWS.flatMap(item => item.reasonCodes))].sort();
+      reasonSelect.innerHTML = '<option value="">Tous les motifs</option>' + knownReasons.map(code =>
+        `<option value="${escapeHtml(code)}">${escapeHtml(EXCLUDED_REASON_LABELS[code] || code)}</option>`).join("");
+      if (knownReasons.includes(previousReason)) reasonSelect.value = previousReason;
+
+      const filtered = getFilteredExcludedRows();
+      $("excludedHint").textContent = `${formatNumber(EXCLUDED_ROWS.length)} ligne(s) FSI non prises en compte · ${formatNumber(filtered.length)} après filtres.`;
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td class="empty" colspan="9">Aucune ligne non prise en compte pour ces filtres.</td></tr>';
+        $("excludedTableHint").textContent = "Les modifications sont enregistrées dans Porta_in après clic sur Enregistrer.";
+        return;
+      }
+
+      const displayed = filtered.slice(0, EXCLUDED_DISPLAY_LIMIT);
+      tbody.innerHTML = displayed.map(item => {
+        const row = item.row;
+        const rowId = Number(item.id);
+        const canSave = Number.isInteger(rowId) && rowId > 0 && Boolean(window.grist?.docApi?.applyUserActions);
+        const reference = item.businessKey || item.sim || `Ligne Grist ${item.id}`;
+        const reasons = item.reasons.map(reason => `<span class="reason">${escapeHtml(reason)}</span>`).join("");
+        return `<tr data-row-id="${escapeHtml(item.id)}">
+          <td><strong>${escapeHtml(reference)}</strong><div class="muted-cell">Grist ID : ${escapeHtml(item.id)}</div></td>
+          <td>${reasons}</td>
+          <td class="edit-cell">${excludedEditor(row, "status")}</td>
+          <td class="edit-cell">${excludedEditor(row, "orderState")}</td>
+          <td class="edit-cell">${excludedEditor(row, "currentActivity", "text", "pendingActivitySuggestions")}</td>
+          <td class="edit-cell">${excludedEditor(row, "targetDate", "date")}</td>
+          <td class="edit-cell">${excludedEditor(row, "completionDate", "date")}</td>
+          <td class="edit-cell">${excludedEditor(row, "fallbackCompletionDate", "date")}</td>
+          <td><button class="btn primary save-row" type="button" data-save-excluded-row ${canSave ? "" : "disabled"}>Enregistrer</button></td>
+        </tr>`;
+      }).join("");
+
+      const omitted = Math.max(0, filtered.length - displayed.length);
+      $("excludedTableHint").textContent = `${formatNumber(displayed.length)} ligne(s) affichée(s)${omitted ? ` · ${formatNumber(omitted)} ligne(s) supplémentaires : affinez les filtres pour les afficher` : ""}. Les modifications ne sont envoyées à Grist qu'après clic sur « Enregistrer ». Chaque sauvegarde modifie uniquement les champs édités de la ligne concernée.`;
+    }
+
+    async function saveExcludedRow(button) {
+      if (!window.grist?.docApi?.applyUserActions) {
+        toast("L'API de modification Grist est indisponible. Vérifiez le niveau d'accès complet du widget.");
+        return;
+      }
+      const tr = button.closest("tr[data-row-id]");
+      const rowId = Number(tr?.dataset.rowId);
+      const sourceRow = ROWS.find(row => Number(row.__gristId) === rowId);
+      if (!tr || !Number.isInteger(rowId) || !sourceRow) {
+        toast("Cette ligne n'a pas pu être identifiée dans Grist. Synchronisez à nouveau.");
+        return;
+      }
+
+      const updates = {};
+      for (const input of tr.querySelectorAll("[data-edit-role]")) {
+        const role = input.dataset.editRole;
+        const column = COLS[role];
+        if (!column || input.disabled) continue;
+        const previousValue = sourceRow[column];
+        if (input.type === "date") {
+          const currentInputValue = dateEditorValue(previousValue);
+          if (input.value === currentInputValue) continue;
+          // Grist stocke les dates en secondes Unix (minuit UTC pour une colonne Date).
+          updates[column] = input.value ? Math.floor(Date.parse(`${input.value}T00:00:00Z`) / 1000) : null;
+        } else {
+          const nextValue = input.value.trim();
+          if (nextValue === String(previousValue ?? "")) continue;
+          updates[column] = nextValue || null;
+        }
+      }
+
+      if (!Object.keys(updates).length) {
+        toast("Aucune modification détectée sur cette ligne.");
+        return;
+      }
+
+      button.disabled = true;
+      const originalLabel = button.textContent;
+      button.textContent = "Enregistrement…";
+      try {
+        await window.grist.docApi.applyUserActions([["UpdateRecord", CONFIG.tableId, rowId, updates]]);
+        // Relecture de la table : le recalcul est toujours fondé sur la donnée réellement enregistrée.
+        await fetchGristRows();
+        buildLifecycles(ROWS);
+        renderQuality();
+        $("allPeriodBtn").disabled = !COLS.targetDate || !ROWS.some(row => parseDate(row[COLS.targetDate]));
+        render();
+        $("syncState").textContent = `Mis à jour · ${new Date().toLocaleTimeString("fr-FR")}`;
+        toast(`Ligne ${rowId} modifiée dans ${CONFIG.tableId} et contrôles recalculés.`);
+      } catch (error) {
+        console.error("Échec de mise à jour de la ligne Grist", error);
+        toast(`Enregistrement impossible : ${error?.message || error}`);
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    }
+
+    /**
+     * Détermine la période globale des KPI indépendamment des dates choisies
+     * pour le graphique. La période commence à la plus ancienne target_date_day
+     * valide des lignes FSI chargées et se termine aujourd'hui.
+     *
+     * Important : dateStart/dateEnd ne sont volontairement jamais lus ici.
+     * Ils pilotent exclusivement le graphique et le tableau détaillé.
+     */
+    function getKpiPeriod() {
+      if (!COLS.targetDate) return null;
+      const dates = ROWS
+        .map(row => parseDate(row[COLS.targetDate]))
+        .filter(Boolean);
+      if (!dates.length) return null;
+
+      const startDate = dates.reduce((minimum, date) => date < minimum ? date : minimum, dates[0]);
+      const endDate = new Date();
+      endDate.setHours(0, 0, 0, 0);
+      // Si toutes les target_date_day sont futures, aucune période n'a encore
+      // commencé : les KPI de stock/flux restent à zéro jusqu'au premier jour.
+      return { startDate, endDate, futureOnly: startDate > endDate };
+    }
+
+    /**
+     * Résumé des KPI sur toute la période disponible des données FSI.
+     * Ne dépend jamais de la plage de dates utilisée pour la visualisation.
+     */
+    function summarizeWholePeriod() {
+      const period = getKpiPeriod();
+      if (!period) {
+        const emptyStock = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
+        return {
+          opening: emptyStock, closing: emptyStock,
+          entries: 0, exits: 0, startDate: null, endDate: null, hasPeriod: false
+        };
+      }
+
+      const { startDate, endDate, futureOnly } = period;
+      let opening = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
+      let closing = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
+      let entries = 0;
+      let exits = 0;
+
+      if (!futureOnly) {
+        opening = stockBefore(startDate);
+        closing = stockBefore(addDays(endDate, 1));
+        for (const item of LIFECYCLES) {
+          if (item.entryDate >= startDate && item.entryDate <= endDate) entries++;
+          if (item.exitDate && item.exitDate >= startDate && item.exitDate <= endDate) exits++;
+        }
+      }
+      return { opening, closing, entries, exits, startDate, endDate, hasPeriod: true, futureOnly };
+    }
+
+    function updateKpis(summary) {
+      const { opening, closing, entries, exits, startDate, endDate, hasPeriod, futureOnly } = summary;
+      $("kpiOpening").textContent = formatNumber(opening.total);
+      $("kpiEntries").textContent = formatNumber(entries);
+      $("kpiExits").textContent = formatNumber(exits);
+      $("kpiClosing").textContent = formatNumber(closing.total);
+      $("kpiClosingSub").textContent = `Variation nette : ${netSign(entries - exits)}${formatNumber(Math.abs(entries - exits))}`;
+
+      const nonProgrammed = ROWS.filter(row => getOutOfStockStatusKind(row[COLS.status]) === "nonProgrammed").length;
+      const cancelled = ROWS.filter(row => getOutOfStockStatusKind(row[COLS.status]) === "cancelled").length;
+      $("kpiNonProgrammed").textContent = formatNumber(nonProgrammed);
+      $("kpiCancelled").textContent = formatNumber(cancelled);
+
+      if (!hasPeriod) {
+        $("kpiPeriodHint").textContent = "Période globale indisponible : aucune target_date_day valide parmi les lignes FSI chargées.";
+      } else if (futureOnly) {
+        $("kpiPeriodHint").textContent = `Toutes les target_date_day disponibles sont futures (première date : ${formatDay(startDate)}). Les KPI sont affichés à zéro jusqu'au début de la période.`;
+      } else {
+        $("kpiPeriodHint").textContent = `KPI fixes sur toute la période disponible des données FSI : ${formatDay(startDate)} au ${formatDay(endDate)}. Ils ne changent pas lorsque vous modifiez les dates du graphique, le pas de temps ou le mode BT STORM / PLMN / Total. Les cartouches Non programmées et Annulées comptent le dernier instantané Grist, hors stock.`;
+      }
+
+      // La composition du stock suit la clôture de la période globale (aujourd'hui),
+      // et non la date de fin éventuellement choisie pour le graphique.
+      $("kpiStormStock").textContent = formatNumber(closing.storm);
+      $("kpiPlmnStock").textContent = formatNumber(closing.plmn);
+      $("kpiTotalStock").textContent = formatNumber(closing.total);
+    }
+
+    function netSign(value) { return value > 0 ? "+" : value < 0 ? "−" : ""; }
+
+    function getDateInputs() {
+      const startText = $("dateStart").value;
+      const endText = $("dateEnd").value;
+      const start = startText ? parseDate(startText) : null;
+      const end = endText ? parseDate(endText) : null;
+      if (!start || !end) throw new Error("Renseignez une date de début et une date de fin valides.");
+      if (start > end) throw new Error("La date de début doit être antérieure ou égale à la date de fin.");
+      return { start, end };
+    }
+
+    function render() {
+      const { start, end } = getDateInputs();
+      const granularity = $("granularity").value;
+      const buckets = aggregatePeriod(start, end, granularity);
+      renderChart(buckets);
+      renderTable(buckets);
+      // Les KPI sont fixes sur toute la période source ; seules les visualisations
+      // et le tableau suivent les dates start/end sélectionnées par l’utilisateur.
+      updateKpis(summarizeWholePeriod());
+      renderLongWaitCards();
+      $("chartHint").textContent = `${formatDay(start)} au ${formatDay(end)} · ${buckets.length} période(s) · pas : ${granularity === "day" ? "journalier" : granularity === "week" ? "hebdomadaire" : "mensuel"}`;
+      $("tableHint").textContent = `${buckets.length} ligne(s) · stocks affichés par activité connue (BT STORM / PLMN) et total global · Entrées et Sorties sont des flux globaux · variation % = variation nette / stock d'ouverture (non calculable si stock initial nul).`;
+      $("exportBtn").disabled = buckets.length === 0;
+    }
+
+    function setDefaultDates() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const start = addDays(today, -29);
+      $("dateStart").value = dayISO(start);
+      $("dateEnd").value = dayISO(today);
+    }
+
+    function setWholePeriod() {
+      const dates = ROWS.map(row => COLS.targetDate ? parseDate(row[COLS.targetDate]) : null).filter(Boolean);
+      if (!dates.length) {
+        toast("Impossible de déterminer la première date : aucune target_date_day valide dans les lignes FSI.");
+        return;
+      }
+      const oldest = new Date(Math.min(...dates.map(date => date.getTime())));
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (oldest > today) {
+        toast(`La date target_date_day la plus ancienne (${formatDay(oldest)}) est future. Aucune période écoulée complète n'est disponible.`);
+        return;
+      }
+      $("dateStart").value = dayISO(oldest);
+      $("dateEnd").value = dayISO(today);
+      try {
+        render();
+        toast(`Toute la période affichée : ${formatDay(oldest)} au ${formatDay(today)}.`);
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    function toast(message) {
+      const element = $("toast");
+      element.textContent = message;
+      element.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = window.setTimeout(() => element.classList.remove("show"), 3500);
+    }
+
+    /* =====================================================================
+       SYNCHRONISATION ET ÉVÉNEMENTS UI
+       ===================================================================== */
+    async function syncNow() {
+      if (syncLock) return;
+      syncLock = true;
+      const button = $("syncBtn");
+      button.disabled = true;
+      $("syncState").textContent = "Synchronisation…";
+      try {
+        const apiLoaded = await loadGristApi();
+        if (!apiLoaded) throw new Error("Impossible de charger l'API Grist. Ouvrez la page depuis le widget Grist et vérifiez l'accès au document.");
+        await fetchGristRows();
+        buildLifecycles(ROWS);
+        lastSync = new Date();
+        renderQuality();
+        $("allPeriodBtn").disabled = !COLS.targetDate || !ROWS.some(row => parseDate(row[COLS.targetDate]));
+        render();
+        $("syncState").textContent = `Synchronisé · ${lastSync.toLocaleTimeString("fr-FR")}`;
+        toast(`Synchronisation terminée · ${formatNumber(ROWS.length)} ligne(s) FSI · ${formatNumber(LIFECYCLES.length)} cycle(s) de stock reconstitué(s).`);
+      } catch (error) {
+        console.error("Échec de synchronisation Grist", error);
+        ROWS = [];
+        LIFECYCLES = [];
+        EXCLUDED_ROWS = [];
+        PERIOD_DATA = [];
+        QUALITY = {};
+        $("allPeriodBtn").disabled = true;
+        $("kpiStormStock").textContent = "—";
+        $("kpiPlmnStock").textContent = "—";
+        $("kpiTotalStock").textContent = "—";
+        renderLongWaitCards();
+        $("syncState").textContent = "Échec de la synchronisation";
+        $("chartScroll").innerHTML = `<div class="empty">${escapeHtml(error?.message || error)}</div>`;
+        $("stockTable").querySelector("tbody").innerHTML = `<tr><td class="empty" colspan="11">${escapeHtml(error?.message || error)}</td></tr>`;
+        ["kpiOpening", "kpiEntries", "kpiExits", "kpiClosing", "kpiNonProgrammed", "kpiCancelled"].forEach(id => $(id).textContent = "—");
+        $("exportBtn").disabled = true;
+        renderQuality();
+        toast(`Synchronisation impossible : ${error?.message || error}`);
+      } finally {
+        syncLock = false;
+        button.disabled = false;
+      }
+    }
+
+    $("syncBtn").addEventListener("click", syncNow);
+    $("applyBtn").addEventListener("click", () => {
+      try { render(); }
+      catch (error) { toast(error.message); }
+    });
+    $("resetBtn").addEventListener("click", () => {
+      setDefaultDates();
+      try { render(); }
+      catch (error) { toast(error.message); }
+    });
+    $("granularity").addEventListener("change", () => {
+      try { render(); }
+      catch (error) { toast(error.message); }
+    });
+    $("stockDisplayMode").addEventListener("change", () => {
+      try {
+        renderChart(PERIOD_DATA);
+      } catch (error) { toast(error.message); }
+    });
+    $("exportBtn").addEventListener("click", exportTableCsv);
+    $("allPeriodBtn").addEventListener("click", setWholePeriod);
+    $("toggleExcludedBtn").addEventListener("click", () => {
+      const panel = $("excludedPanel");
+      panel.hidden = !panel.hidden;
+      $("toggleExcludedBtn").textContent = `${panel.hidden ? "Afficher" : "Masquer"} les lignes non prises en compte (${formatNumber(EXCLUDED_ROWS.length)})`;
+      if (!panel.hidden) renderExcludedTable();
+    });
+    $("excludedReasonFilter").addEventListener("change", renderExcludedTable);
+    $("excludedSearch").addEventListener("input", renderExcludedTable);
+    $("excludedTable").addEventListener("click", event => {
+      const button = event.target.closest("[data-save-excluded-row]");
+      if (button) saveExcludedRow(button);
+    });
+    $("exportExcludedBtn").addEventListener("click", exportExcludedCsv);
+
+    setDefaultDates();
+    renderQuality();
+    syncNow();
+  </script>
+</body>
+</html>

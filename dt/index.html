@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tableau de bord DT</title>
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #68758a;
+      --line: #dce3ed;
+      --line-strong: #c8d2e1;
+      --blue: #3157d5;
+      --blue-soft: #eaf0ff;
+      --green: #16815a;
+      --green-soft: #e8f6f0;
+      --orange: #ad650b;
+      --orange-soft: #fff2df;
+      --red: #c33a34;
+      --red-soft: #fdeceb;
+      --slate-soft: #eef2f7;
+      --shadow: 0 11px 30px rgba(25, 39, 66, 0.075);
+      --shadow-soft: 0 5px 16px rgba(25, 39, 66, 0.055);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; padding: 16px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 25px; line-height: 1.08; letter-spacing: -.03em; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .refresh-state { color: var(--muted); font-size: 12px; min-width: 88px; text-align: right; }
+    .btn {
+      min-height: 35px;
+      padding: 7px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      background: #fff;
+      color: #344258;
+      font-weight: 760;
+    }
+    .btn:hover { background: #f9fbfd; border-color: #aebbcf; }
+    .filter-card {
+      width: min(1180px, 100%);
+      margin: 0 auto 24px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      z-index: 20;
+    }
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(170px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .filter-label {
+      display: block;
+      margin: 0 0 5px 2px;
+      font-size: 10.5px;
+      font-weight: 860;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .smart-filter { position: relative; min-width: 0; }
+    .smart-input-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .smart-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #748197;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .smart-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 34px 0 32px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      min-width: 0;
+    }
+    .smart-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(49,87,213,.11); }
+    .smart-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 25px;
+      height: 25px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #708097;
+      font-size: 17px;
+      line-height: 1;
+      display: none;
+    }
+    .smart-clear:hover { background: #eef2f7; color: #344258; }
+    .smart-suggestions {
+      display: none;
+      position: absolute;
+      z-index: 100;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      max-height: 260px;
+      overflow: auto;
+      padding: 5px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 14px 34px rgba(25,39,66,.16);
+    }
+    .smart-suggestions.open { display: block; }
+    .suggestion {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #26344c;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .suggestion:hover, .suggestion.active { background: #eef3ff; }
+    .suggestion-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .suggestion-count {
+      flex: 0 0 auto;
+      min-width: 25px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #617087;
+      font-size: 10px;
+      font-weight: 820;
+      text-align: center;
+    }
+    .suggestion-empty { padding: 12px 9px; color: var(--muted); font-size: 11.5px; text-align: center; }
+    .filter-actions { display: flex; align-items: end; gap: 8px; }
+    .filter-actions .btn { width: 100%; }
+    .visual-selection {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 7px 9px 7px 11px;
+      border: 1px solid #ced8ee;
+      border-radius: 10px;
+      background: #f3f6ff;
+      color: #405071;
+      font-size: 11.5px;
+    }
+    .visual-selection.visible { display: flex; }
+    .selection-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .selection-clear { flex: 0 0 auto; border: 0; background: transparent; color: #3157d5; font-weight: 820; padding: 3px 5px; }
+    .scope {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .scope-gap { height: 54px; background: transparent; }
+    .scope-head { padding: 18px 19px 15px; border-bottom: 1px solid var(--line); }
+    .scope-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .scope-head h2 {
+      margin: 0;
+      color: #46546a;
+      font-size: 19px;
+      line-height: 1.1;
+      font-weight: 920;
+      letter-spacing: .085em;
+      text-transform: uppercase;
+    }
+    .scope-total {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #536176;
+      font-size: 10.8px;
+      font-weight: 820;
+      white-space: nowrap;
+    }
+    .scope-body { padding: 15px 14px 17px; }
+    .metric-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
+    .metric-card {
+      width: 150px;
+      flex: 0 0 150px;
+      min-height: 56px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      border: 1px solid #e0e6ef;
+      background: var(--slate-soft);
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      align-items: center;
+      gap: 9px;
+      transition: opacity .16s ease, filter .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    button.metric-card { text-align: left; color: inherit; }
+    .metric-card.clickable:hover { border-color: #aab8d2; box-shadow: var(--shadow-soft); }
+    .metric-card.active { border-color: #7790e9; box-shadow: inset 0 0 0 2px rgba(49,87,213,.12); }
+    .metric-card.overdue { background: var(--red-soft); border-color: #efc9c5; }
+    .metric-card.risk { background: var(--orange-soft); border-color: #efd6b1; }
+    .metric-label { font-size: 10.5px; font-weight: 870; letter-spacing: .065em; text-transform: uppercase; color: var(--muted); }
+    .metric-value { font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -.04em; }
+    .panel { border: 1px solid var(--line); border-radius: 15px; background: #fff; overflow: hidden; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title { font-size: 14px; font-weight: 860; letter-spacing: -.012em; }
+    .panel-caption { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .panel-count { padding: 4px 8px; border-radius: 999px; background: #eef2f7; color: #536176; font-size: 10.5px; font-weight: 820; white-space: nowrap; }
+    .service-treemap {
+      position: relative;
+      height: 350px;
+      margin: 11px 12px 13px;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #f4f7fb;
+    }
+    .service-treemap .empty-state { position: absolute; inset: 10px; display: grid; place-items: center; }
+    .service-tile {
+      position: absolute;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: left;
+      color: #22304a;
+      min-width: 0;
+      overflow: hidden;
+      transition: transform .14s ease, opacity .16s ease, filter .16s ease, box-shadow .14s ease;
+    }
+    .service-tile:hover { filter: brightness(.975); transform: translateY(-1px); z-index: 3; }
+    .service-tile.active { box-shadow: inset 0 0 0 3px var(--blue), 0 5px 14px rgba(49,87,213,.18); z-index: 4; }
+    .service-tile-head { height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; min-width: 0; }
+    .service-name-row { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; min-width: 0; }
+    .service-name { min-width: 0; max-width: 100%; font-size: 12px; line-height: 1.16; font-weight: 840; white-space: normal; overflow-wrap: anywhere; }
+    .service-conception-badge {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 7px;
+      background: #dce8f5;
+      border: 1px solid #b8cbe1;
+      color: #3f5d79;
+      font-size: 10px;
+      font-weight: 950;
+      letter-spacing: .02em;
+      box-shadow: 0 2px 6px rgba(63,93,121,.12);
+    }
+    .service-value { flex: 0 0 auto; min-width: 25px; text-align: center; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.8); color: #273650; border: 1px solid rgba(255,255,255,.94); font-size: 10.8px; font-weight: 890; }
+    .service-tile.compact { padding: 7px 8px; }
+    .service-tile.compact .service-name { font-size: 9.7px; line-height: 1.08; }
+    .service-tile.compact .service-conception-badge { width: 17px; height: 17px; border-radius: 6px; font-size: 8.6px; }
+    .service-tile.compact .service-value { font-size: 9.7px; padding: 1px 5px; min-width: 21px; }
+    .dt-sections-row { display: grid; grid-template-columns: minmax(590px, 1.52fr) minmax(330px, .82fr); gap: 54px; align-items: stretch; }
+    .dt-sections-row > .scope { min-width: 0; }
+    .projection-scope .scope-body { min-height: 452px; }
+    .alerts-scope .scope-body { padding-top: 12px; }
+    .alerts-scope .alerts-list { height: 438px; max-height: 438px; padding: 0; }
+    .projection-panel-head { min-height: 45px; }
+    .projection-body { padding: 10px 11px 11px; overflow: hidden; }
+    .projection-legend { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; margin-bottom: 8px; max-height: 72px; overflow: auto; }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 5px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 740;
+      transition: opacity .16s ease, filter .16s ease, background .14s ease;
+    }
+    .legend-item:hover { background: #f1f4f8; }
+    .legend-item.active { background: #edf2ff; color: #334a9f; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+    .projection-scroll { overflow-x: auto; overflow-y: hidden; }
+    .projection-chart { height: 260px; min-width: 790px; display: grid; grid-template-columns: 43px minmax(0,1fr); gap: 8px; }
+    .y-axis { position: relative; height: 100%; color: var(--muted); font-size: 9.5px; border-right: 1px solid #c5d0df; }
+    .y-axis::before { content: "Nb"; position: absolute; top: 1px; right: 6px; color: #7b879a; font-size: 9px; font-weight: 800; }
+    .y-label { position: absolute; right: 6px; transform: translateY(50%); }
+    .plot { position: relative; display: grid; gap: 8px; align-items: end; border-bottom: 1px solid #c5d0df; padding: 0 5px 43px; }
+    .grid-line { position: absolute; left: 0; right: 0; height: 1px; background: #edf1f6; pointer-events: none; }
+    .week-column { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; min-width: 0; }
+    .stack-area { height: 188px; display: flex; align-items: flex-end; justify-content: center; }
+    .stack-total { width: 39px; display: flex; flex-direction: column-reverse; align-items: stretch; justify-content: flex-start; overflow: hidden; border-radius: 6px 6px 1px 1px; }
+    .stack-segment {
+      width: 100%;
+      min-height: 2px;
+      padding: 0;
+      border: 0;
+      border-top: 1px solid rgba(255,255,255,.7);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 850;
+      display: grid;
+      place-items: center;
+      transition: opacity .16s ease, filter .16s ease;
+    }
+    .stack-segment:first-child { border-top: 0; }
+    .week-total { min-height: 15px; margin-bottom: 3px; text-align: center; color: #526074; font-size: 9.7px; font-weight: 850; }
+    .week-label { position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); text-align: center; color: var(--muted); font-size: 9.5px; font-weight: 730; line-height: 1.15; white-space: nowrap; }
+    .no-target-note { margin-top: 8px; padding: 7px 9px; border-radius: 9px; background: #f6f8fb; color: var(--muted); font-size: 11px; }
+    .alerts-list { max-height: 374px; overflow: auto; padding: 9px 10px 11px; }
+    .alert-item {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #efcbc8;
+      border-left: 4px solid var(--red);
+      border-radius: 11px;
+      background: #fffafa;
+      margin-bottom: 7px;
+      color: inherit;
+      text-align: left;
+      transition: opacity .16s ease, filter .16s ease, box-shadow .14s ease;
+    }
+    .alert-item:last-child { margin-bottom: 0; }
+    .alert-item:hover { box-shadow: var(--shadow-soft); }
+    .alert-item.risk { border-color: #efd8b7; border-left-color: var(--orange); background: #fffcf7; }
+    .alert-item.active { box-shadow: inset 0 0 0 2px rgba(49,87,213,.16), var(--shadow-soft); border-color: #9fb0e7; }
+    .alert-title { font-size: 12.2px; line-height: 1.25; font-weight: 860; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .alert-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .tag { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 999px; background: #f0f3f7; color: #4d5a6e; font-size: 10.2px; font-weight: 760; }
+    .tag.danger { background: var(--red-soft); color: #aa302a; }
+    .tag.risk { background: var(--orange-soft); color: #965300; }
+    .tag.prio { background: #fff1df; color: #9a5704; }
+    .subjects-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(245px, 1fr));
+      gap: 10px;
+      max-height: 620px;
+      overflow: auto;
+      padding: 12px;
+      background: #f9fafc;
+    }
+    .subject-card {
+      position: relative;
+      min-height: 145px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      color: inherit;
+      transition: opacity .16s ease, filter .16s ease, border-color .14s ease, box-shadow .14s ease;
+    }
+    .subject-card:hover { border-color: #aebbd0; box-shadow: var(--shadow-soft); }
+    .subject-card.active { border-color: #6f88e4; box-shadow: inset 0 0 0 2px rgba(49,87,213,.12), var(--shadow-soft); }
+    .subject-card-main {
+      width: 100%;
+      min-height: 143px;
+      padding: 12px 46px 12px 12px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .subject-card-main:focus-visible { outline: 3px solid rgba(49,87,213,.2); outline-offset: -3px; }
+    .subject-zoom-button {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 2;
+      width: 29px;
+      height: 29px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border: 1px solid #d2dbe8;
+      border-radius: 9px;
+      background: rgba(255,255,255,.94);
+      color: #536176;
+      font-size: 16px;
+      line-height: 1;
+      font-weight: 800;
+      box-shadow: 0 3px 9px rgba(25,39,66,.08);
+    }
+    .subject-zoom-button:hover { border-color: #9eacc1; background: #f5f7fa; color: #26344c; }
+    .subject-zoom-button:focus-visible { outline: 3px solid rgba(49,87,213,.18); outline-offset: 1px; }
+    .subject-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 9.8px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+    .subject-source { white-space: nowrap; }
+    .subject-category { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+    .subject-title { font-size: 13.2px; line-height: 1.24; font-weight: 870; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .subject-service { color: #5b687d; font-size: 11.5px; font-weight: 720; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subject-meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 5px; }
+    body.modal-open { overflow: hidden; }
+    .subject-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(20, 29, 46, .42);
+      backdrop-filter: blur(2px);
+    }
+    .subject-modal-backdrop.open { display: flex; }
+    .subject-modal {
+      width: min(760px, 100%);
+      max-height: min(82vh, 820px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 19px;
+      background: #fff;
+      box-shadow: 0 26px 70px rgba(18, 30, 52, .28);
+    }
+    .subject-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 18px 19px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .subject-modal-heading { min-width: 0; }
+    .subject-modal-kicker { color: var(--muted); font-size: 10px; font-weight: 880; letter-spacing: .08em; text-transform: uppercase; }
+    .subject-modal-title { margin: 4px 0 0; font-size: 20px; line-height: 1.2; letter-spacing: -.025em; }
+    .subject-modal-subtitle { margin-top: 5px; color: #617087; font-size: 12px; font-weight: 690; }
+    .subject-modal-close {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: #fff;
+      color: #526176;
+      font-size: 21px;
+      line-height: 1;
+    }
+    .subject-modal-close:hover { background: #f4f6f9; color: #26344c; }
+    .subject-modal-body { overflow: auto; padding: 16px 19px 20px; }
+    .subject-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .subject-detail-item {
+      min-width: 0;
+      padding: 10px 11px;
+      border: 1px solid #e2e7ef;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .subject-detail-item.wide { grid-column: 1 / -1; }
+    .subject-detail-label { margin-bottom: 4px; color: var(--muted); font-size: 9.8px; font-weight: 870; letter-spacing: .065em; text-transform: uppercase; }
+    .subject-detail-value { color: #273650; font-size: 12.4px; line-height: 1.45; font-weight: 690; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .prio-p0, .prio-p1 { background: var(--red-soft); color: #ae302a; }
+    .prio-p2 { background: var(--orange-soft); color: #985400; }
+    .prio-p3 { background: #eaf0ff; color: #3157c5; }
+    .prio-p4, .prio-default { background: #eef2f7; color: #566477; }
+    .empty-state { padding: 22px 15px; text-align: center; color: var(--muted); font-size: 11.5px; border: 1px dashed #d7dfeb; border-radius: 12px; background: #fafbfd; }
+    .empty-state.good { color: var(--green); border-color: #bfe2d2; background: #f1faf5; font-weight: 760; }
+    .error { margin: 0 0 14px; padding: 11px 12px; border-radius: 12px; background: #fff0ef; border: 1px solid #efcbc7; color: #a22d27; font-size: 12px; }
+    .warning { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #fff8e9; border: 1px solid #eed8aa; color: #805414; font-size: 12px; }
+    .is-dimmed { opacity: .2 !important; filter: grayscale(.75) !important; }
+    @media (max-width: 1180px) {
+      .dt-sections-row { grid-template-columns: 1fr; gap: 54px; }
+      .subjects-grid { grid-template-columns: repeat(2, minmax(235px, 1fr)); }
+      .service-treemap { height: 380px; }
+    }
+    @media (max-width: 820px) {
+      .app { padding: 10px; }
+      .topbar { align-items: flex-start; }
+      .brand h1 { font-size: 21px; }
+      .filters-grid { grid-template-columns: 1fr 1fr; }
+      .subjects-grid { grid-template-columns: 1fr; }
+      .metric-card { width: 145px; flex-basis: 145px; }
+      .service-treemap { height: 420px; }
+      .projection-chart { min-width: 760px; }
+      .subject-detail-grid { grid-template-columns: 1fr; }
+      .subject-detail-item.wide { grid-column: auto; }
+    }
+    @media (max-width: 520px) {
+      .filters-grid { grid-template-columns: 1fr; }
+      .top-actions { flex-direction: column-reverse; align-items: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><h1>Tableau de bord DT</h1></div>
+      <div class="top-actions"><span class="refresh-state" id="refreshState">Connexion…</span><button class="btn" id="refreshBtn">Rafraîchir</button></div>
+    </header>
+
+    <section class="filter-card">
+      <div class="filters-grid">
+        <div class="smart-filter" data-filter="service">
+          <label class="filter-label" for="serviceInput">Service utilisateur</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="serviceInput" autocomplete="off" placeholder="Tous les services" /><button class="smart-clear" id="serviceClear" type="button" aria-label="Effacer le service">×</button></div>
+          <div class="smart-suggestions" id="serviceSuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="community">
+          <label class="filter-label" for="communityInput">Communauté</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="communityInput" autocomplete="off" placeholder="Toutes les communautés" /><button class="smart-clear" id="communityClear" type="button" aria-label="Effacer la communauté">×</button></div>
+          <div class="smart-suggestions" id="communitySuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="source">
+          <label class="filter-label" for="sourceInput">Catégorie</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="sourceInput" autocomplete="off" placeholder="Tous les périmètres" /><button class="smart-clear" id="sourceClear" type="button" aria-label="Effacer la catégorie">×</button></div>
+          <div class="smart-suggestions" id="sourceSuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="priority">
+          <label class="filter-label" for="priorityInput">Priorité</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="priorityInput" autocomplete="off" placeholder="Toutes les priorités" /><button class="smart-clear" id="priorityClear" type="button" aria-label="Effacer la priorité">×</button></div>
+          <div class="smart-suggestions" id="prioritySuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="status">
+          <label class="filter-label" for="statusInput">Statut</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="statusInput" autocomplete="off" placeholder="Tous les statuts" /><button class="smart-clear" id="statusClear" type="button" aria-label="Effacer le statut">×</button></div>
+          <div class="smart-suggestions" id="statusSuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="health">
+          <label class="filter-label" for="healthInput">État</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="healthInput" autocomplete="off" placeholder="Tous les états" /><button class="smart-clear" id="healthClear" type="button" aria-label="Effacer l’état">×</button></div>
+          <div class="smart-suggestions" id="healthSuggestions"></div>
+        </div>
+        <div class="smart-filter" data-filter="target">
+          <label class="filter-label" for="targetInput">Date cible</label>
+          <div class="smart-input-shell"><span class="smart-icon">⌕</span><input class="smart-input" id="targetInput" autocomplete="off" placeholder="Toutes les dates cibles" /><button class="smart-clear" id="targetClear" type="button" aria-label="Effacer la date cible">×</button></div>
+          <div class="smart-suggestions" id="targetSuggestions"></div>
+        </div>
+        <div class="filter-actions"><button class="btn" id="resetBtn" type="button">Réinitialiser les filtres</button></div>
+      </div>
+      <div class="visual-selection" id="visualSelection"><span class="selection-text" id="selectionText"></span><button class="selection-clear" id="selectionClear" type="button">Effacer la mise en évidence</button></div>
+    </section>
+
+    <div id="messageBox"></div>
+
+    <section class="scope">
+      <div class="scope-head"><div class="scope-head-row"><h2>Périmètre ACMOSS</h2><span class="scope-total" id="acmossTotal">0 sujet</span></div></div>
+      <div class="scope-body">
+        <div class="metric-grid">
+          <button class="metric-card clickable" id="ongoingMetric" type="button"><div class="metric-label">Demandes en cours</div><div class="metric-value" id="ongoingCount">0</div></button>
+          <button class="metric-card clickable overdue" id="overdueMetric" type="button"><div class="metric-label">En retard</div><div class="metric-value" id="overdueCount">0</div></button>
+          <button class="metric-card clickable risk" id="riskMetric" type="button"><div class="metric-label">À risque</div><div class="metric-value" id="riskCount">0</div></button>
+        </div>
+        <article class="panel">
+          <div class="panel-head"><div><div class="panel-title">Répartition des demandes par service</div><div class="panel-caption">La taille de chaque compartiment dépend du nombre de sujets.</div></div><span class="panel-count" id="serviceCountBadge">0 service</span></div>
+          <div class="service-treemap" id="serviceTreemap"></div>
+        </article>
+      </div>
+    </section>
+
+    <div class="scope-gap" aria-hidden="true"></div>
+
+    <div class="dt-sections-row">
+      <section class="scope projection-scope">
+        <div class="scope-head"><div class="scope-head-row"><h2>Projection des livraisons DT</h2><span class="scope-total" id="dtTotal">0 sujet</span></div></div>
+        <div class="scope-body">
+          <div class="metric-grid">
+            <button class="metric-card clickable" id="dtMetric" type="button"><div class="metric-label">En cours DT</div><div class="metric-value" id="dtCount">0</div></button>
+            <button class="metric-card clickable" id="deployedMetric" type="button"><div class="metric-label">Déployés</div><div class="metric-value" id="deployedCount">0</div></button>
+            <button class="metric-card clickable" id="completedMetric" type="button"><div class="metric-label">Terminés</div><div class="metric-value" id="completedCount">0</div></button>
+          </div>
+          <article class="panel">
+            <div class="panel-head projection-panel-head"><div class="panel-caption">Mois en cours et mois suivant, ventilés par périmètre.</div><span class="panel-count" id="projectionTotal">0 sujet</span></div>
+            <div class="projection-body">
+              <div class="projection-legend" id="projectionLegend"></div>
+              <div class="projection-scroll"><div class="projection-chart"><div class="y-axis" id="yAxis"></div><div class="plot" id="projectionPlot"></div></div></div>
+              <div class="no-target-note" id="noTargetNote">0 sujet sans date cible.</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="scope alerts-scope">
+        <div class="scope-head"><div class="scope-head-row"><h2>Sujets à risque ou en retard</h2><span class="scope-total" id="alertCount">0 sujet</span></div></div>
+        <div class="scope-body"><div class="alerts-list" id="alertsList"></div></div>
+      </section>
+    </div>
+
+    <div class="scope-gap" aria-hidden="true"></div>
+
+    <section class="scope">
+      <div class="scope-head"><div class="scope-head-row"><h2>Sujets concernés</h2><span class="scope-total" id="subjectCount">0 sujet</span></div></div>
+      <div class="subjects-grid" id="subjectsGrid"></div>
+    </section>
+  </main>
+
+  <div class="subject-modal-backdrop" id="subjectModal" aria-hidden="true">
+    <section class="subject-modal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+      <header class="subject-modal-head">
+        <div class="subject-modal-heading">
+          <div class="subject-modal-kicker" id="subjectModalKicker">Détail du sujet</div>
+          <h2 class="subject-modal-title" id="subjectModalTitle"></h2>
+          <div class="subject-modal-subtitle" id="subjectModalSubtitle"></div>
+        </div>
+        <button class="subject-modal-close" id="subjectModalClose" type="button" aria-label="Réduire et fermer le détail" title="Réduire le détail">⤡</button>
+      </header>
+      <div class="subject-modal-body" id="subjectModalBody"></div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    const EMPTY = "__EMPTY__";
+    const NO_TARGET = "__NO_TARGET__";
+
+    const SOURCE_DEFS = [
+      { key: "emm", label: "EMM", projectionLabel: "Configuration EMM", projectionColor: "#a9bd8b", projectionTextColor: "#344229", tableLabel: "B_EMM", candidates: ["B_EMM"] },
+      { key: "infra", label: "Infra & Flux", projectionLabel: "Infra & Flux", projectionColor: "#0f8b8d", tableLabel: "B_Infra & Flux", candidates: ["B_Infra_Flux", "B_Infra & Flux", "B_Infra__Flux"] },
+      { key: "conception", label: "Chantiers de conception", projectionLabel: "Chantier de conception", projectionColor: "#7c5cff", tableLabel: "B_Chantiers de conception", candidates: ["B_Chantiers_de_conception", "B_Chantiers de conception"] }
+    ];
+
+    const FIELD_DEFS = {
+      Service: ["Service Utilisateur", "Service utilisateur", "Service_Utilisateur", "Service_utilisateur"],
+      Community: ["Communauté Nationale", "Communaute Nationale", "Communauté", "Communaute", "Service"],
+      Title: ["Intitulé", "Intitule", "Titre", "Sujet", "Libellé", "Libelle"],
+      Category: ["Catégorie", "Categorie", "Category"],
+      Description: ["Description"],
+      Priority: ["Prio", "Priorité", "Priorite"],
+      Modified: ["Modifiée le", "Modifée le", "Modifiee le", "Modifee le"],
+      Status: ["Statut", "Status"],
+      Assigned: ["Assignée à", "Assignee a", "Assigné à", "Assigne a"],
+      Comment: ["Commentaire", "Comment"],
+      Target: ["Date Cible", "Date cible", "Date_Cible", "Date_cible", "Cible", "Cble", "Target"],
+      State: ["État", "Etat", "State"],
+      Created: ["Créé le", "Cree le", "Créée le", "Creee le"],
+      Case: ["Cas"]
+    };
+
+    const CATEGORY_COLORS = [
+      "#3157d5", "#7c5cff", "#0f8b8d", "#d97706", "#c2410c", "#7c3aed",
+      "#0891b2", "#65a30d", "#db2777", "#4f46e5", "#b45309", "#0f766e",
+      "#9333ea", "#0284c7", "#ca8a04", "#be123c", "#4d7c0f", "#6d28d9"
+    ];
+
+    const FILTER_CONFIG = {
+      service: { input: "serviceInput", list: "serviceSuggestions", clear: "serviceClear", placeholder: "Tous les services" },
+      community: { input: "communityInput", list: "communitySuggestions", clear: "communityClear", placeholder: "Toutes les communautés" },
+      source: { input: "sourceInput", list: "sourceSuggestions", clear: "sourceClear", placeholder: "Tous les périmètres" },
+      priority: { input: "priorityInput", list: "prioritySuggestions", clear: "priorityClear", placeholder: "Toutes les priorités" },
+      status: { input: "statusInput", list: "statusSuggestions", clear: "statusClear", placeholder: "Tous les statuts" },
+      health: { input: "healthInput", list: "healthSuggestions", clear: "healthClear", placeholder: "Tous les états" },
+      target: { input: "targetInput", list: "targetSuggestions", clear: "targetClear", placeholder: "Toutes les dates cibles" }
+    };
+
+    const state = {
+      tableIds: [],
+      metaByTable: new Map(),
+      metaById: new Map(),
+      sources: [],
+      refCatalogs: new Map(),
+      serviceCatalogId: "",
+      records: [],
+      filters: { service: "", community: "", source: "", priority: "", status: "", health: "", target: "" },
+      categoryColors: new Map(),
+      highlight: null,
+      modalUid: "",
+      controls: new Map(),
+      loading: false,
+      reloadTimer: null
+    };
+
+    const $ = id => document.getElementById(id);
+    const text = value => value == null ? "" : String(value).trim();
+    const normWords = value => text(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    const norm = value => normWords(value).replace(/\s+/g, "");
+    const esc = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const unique = values => Array.from(new Set(values.filter(Boolean)));
+    const intersects = (records, ids) => records.some(record => ids.has(record.uid));
+
+    function rowsFrom(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      if (Array.isArray(raw.id)) {
+        return raw.id.map((id, index) => {
+          const row = { id };
+          Object.keys(raw).forEach(key => row[key] = raw[key][index]);
+          return row;
+        });
+      }
+      return [];
+    }
+
+    function listValues(value) {
+      if (!Array.isArray(value)) return value == null || value === "" ? [] : [value];
+      return value[0] === "L" ? value.slice(1) : value;
+    }
+
+    function refTarget(type) {
+      const match = /^(?:Ref|RefList):(.+)$/.exec(type || "");
+      return match ? match[1] : "";
+    }
+
+    function parseWidgetOptions(value) {
+      if (!value) return {};
+      if (typeof value === "object" && !Array.isArray(value)) return value;
+      try { return JSON.parse(value); } catch (_) { return {}; }
+    }
+
+    async function loadMetadata() {
+      state.metaByTable = new Map();
+      state.metaById = new Map();
+      const [tablesRaw, columnsRaw] = await Promise.all([
+        grist.docApi.fetchTable("_grist_Tables"),
+        grist.docApi.fetchTable("_grist_Tables_column")
+      ]);
+      const tableByMetaId = new Map(rowsFrom(tablesRaw).map(row => [Number(row.id), row.tableId]));
+      rowsFrom(columnsRaw).forEach(row => {
+        const tableId = tableByMetaId.get(Number(row.parentId));
+        if (!tableId) return;
+        const meta = {
+          id: Number(row.id), tableId, colId: row.colId, label: row.label || row.colId,
+          type: row.type || "Any", visibleCol: Number(row.visibleCol || 0), displayCol: Number(row.displayCol || 0),
+          widgetOptions: parseWidgetOptions(row.widgetOptions)
+        };
+        state.metaById.set(meta.id, meta);
+        if (!state.metaByTable.has(tableId)) state.metaByTable.set(tableId, new Map());
+        state.metaByTable.get(tableId).set(meta.colId, meta);
+      });
+      state.metaById.forEach(meta => {
+        meta.refTableId = refTarget(meta.type);
+        meta.visibleColId = state.metaById.get(meta.visibleCol)?.colId || "";
+        meta.displayColId = state.metaById.get(meta.displayCol)?.colId || "";
+      });
+    }
+
+    function findTableId(candidates) {
+      const exact = new Map(state.tableIds.map(id => [norm(id), id]));
+      for (const candidate of candidates) {
+        const found = exact.get(norm(candidate));
+        if (found) return found;
+      }
+      for (const candidate of candidates) {
+        const target = norm(candidate);
+        const found = state.tableIds.find(id => norm(id).includes(target) || target.includes(norm(id)));
+        if (found) return found;
+      }
+      return "";
+    }
+
+    function resolveColumn(raw, tableId, aliases, allowPartial = true) {
+      const keys = Object.keys(raw || {}).filter(key => key !== "id");
+      const meta = state.metaByTable.get(tableId) || new Map();
+      const candidates = keys.map(key => ({ key, keyNorm: norm(key), labelNorm: norm(meta.get(key)?.label || key) }));
+      const targets = aliases.map(norm);
+      for (const target of targets) {
+        const exact = candidates.find(candidate => candidate.keyNorm === target || candidate.labelNorm === target);
+        if (exact) return exact.key;
+      }
+      if (!allowPartial) return "";
+      for (const target of targets.filter(value => value.length >= 5)) {
+        const partial = candidates.find(candidate => candidate.keyNorm.includes(target) || candidate.labelNorm.includes(target) || target.includes(candidate.keyNorm) || target.includes(candidate.labelNorm));
+        if (partial) return partial.key;
+      }
+      return "";
+    }
+
+    function inferFields(raw, tableId) {
+      const fields = {};
+      Object.entries(FIELD_DEFS).forEach(([alias, aliases]) => {
+        fields[alias] = resolveColumn(raw, tableId, aliases, alias !== "Community");
+      });
+      return fields;
+    }
+
+    function chooseDisplayColumn(tableId, raw, sourceMetas = []) {
+      const keys = Object.keys(raw || {}).filter(key => key !== "id");
+      for (const sourceMeta of sourceMetas) {
+        if (sourceMeta?.visibleColId && keys.includes(sourceMeta.visibleColId)) return sourceMeta.visibleColId;
+        if (sourceMeta?.displayColId && keys.includes(sourceMeta.displayColId)) return sourceMeta.displayColId;
+      }
+      const targetMeta = state.metaByTable.get(tableId) || new Map();
+      const preferred = ["Nom", "Nom Long", "Libellé", "Libelle", "Name", "Label", "Titre", "Code"];
+      for (const candidate of preferred) {
+        const found = keys.find(key => norm(key) === norm(candidate) || norm(targetMeta.get(key)?.label) === norm(candidate));
+        if (found) return found;
+      }
+      return keys[0] || "";
+    }
+
+    async function loadSources() {
+      const warnings = [];
+      const sources = [];
+      for (const def of SOURCE_DEFS) {
+        const tableId = findTableId(def.candidates);
+        if (!tableId) {
+          warnings.push(`Table « ${def.tableLabel} » introuvable`);
+          continue;
+        }
+        try {
+          const raw = await grist.docApi.fetchTable(tableId);
+          const fields = inferFields(raw, tableId);
+          if (!fields.Service || !fields.Status) {
+            warnings.push(`Colonnes Service Utilisateur ou Statut introuvables dans « ${def.tableLabel} »`);
+            continue;
+          }
+          sources.push({ ...def, tableId, raw, rows: rowsFrom(raw), fields, meta: state.metaByTable.get(tableId) || new Map() });
+        } catch (error) {
+          warnings.push(`Lecture impossible de « ${def.tableLabel} »`);
+          console.warn(error);
+        }
+      }
+      state.sources = sources;
+      return warnings;
+    }
+
+    async function loadReferenceCatalogs() {
+      state.refCatalogs = new Map();
+      const requested = new Map();
+      state.sources.forEach(source => {
+        Object.values(source.fields).forEach(colId => {
+          const meta = source.meta.get(colId);
+          if (!meta?.refTableId) return;
+          if (!requested.has(meta.refTableId)) requested.set(meta.refTableId, []);
+          requested.get(meta.refTableId).push(meta);
+        });
+      });
+      state.serviceCatalogId = findTableId(["REF_Services_Utilisateurs", "REF_Services Utilisateurs", "REF_Services_Utilisateur"]);
+      if (state.serviceCatalogId && !requested.has(state.serviceCatalogId)) requested.set(state.serviceCatalogId, []);
+
+      const rawCatalogs = new Map();
+      await Promise.all([...requested.entries()].map(async ([tableId, sourceMetas]) => {
+        try {
+          const raw = await grist.docApi.fetchTable(tableId);
+          rawCatalogs.set(tableId, {
+            tableId, raw, rows: rowsFrom(raw), displayCol: chooseDisplayColumn(tableId, raw, sourceMetas),
+            communityCol: resolveColumn(raw, tableId, ["Communauté Nationale", "Communaute Nationale", "Communauté", "Communaute", "Service"], false)
+          });
+        } catch (error) {
+          console.warn("Référentiel non chargé", tableId, error);
+        }
+      }));
+
+      const nested = new Set();
+      rawCatalogs.forEach(catalog => {
+        if (!catalog.communityCol) return;
+        const meta = state.metaByTable.get(catalog.tableId)?.get(catalog.communityCol);
+        if (meta?.refTableId && !rawCatalogs.has(meta.refTableId)) nested.add(meta.refTableId);
+      });
+      await Promise.all([...nested].map(async tableId => {
+        try {
+          const raw = await grist.docApi.fetchTable(tableId);
+          rawCatalogs.set(tableId, { tableId, raw, rows: rowsFrom(raw), displayCol: chooseDisplayColumn(tableId, raw, []), communityCol: "" });
+        } catch (error) { console.warn("Référentiel secondaire non chargé", tableId, error); }
+      }));
+
+      rawCatalogs.forEach(catalog => {
+        state.refCatalogs.set(catalog.tableId, { ...catalog, byId: new Map(), byNormLabel: new Map() });
+      });
+      state.refCatalogs.forEach(catalog => {
+        const displayMeta = state.metaByTable.get(catalog.tableId)?.get(catalog.displayCol);
+        catalog.rows.forEach(row => {
+          const label = displaySimple(row[catalog.displayCol], displayMeta) || `#${row.id}`;
+          const item = { id: Number(row.id), label, row, communities: [] };
+          catalog.byId.set(item.id, item);
+          if (!catalog.byNormLabel.has(normWords(label))) catalog.byNormLabel.set(normWords(label), item);
+        });
+      });
+      state.refCatalogs.forEach(catalog => {
+        if (!catalog.communityCol) return;
+        const communityMeta = state.metaByTable.get(catalog.tableId)?.get(catalog.communityCol);
+        catalog.byId.forEach(item => {
+          item.communities = splitPlainValues(displayRaw(item.row[catalog.communityCol], communityMeta));
+        });
+      });
+    }
+
+    function displaySimple(value, meta) {
+      if (value === null || value === undefined || value === "") return "";
+      const target = refTarget(meta?.type || "");
+      if (target) {
+        const catalog = state.refCatalogs.get(target);
+        const one = raw => {
+          if (raw === null || raw === undefined || raw === "" || Number(raw) === 0) return "";
+          return catalog?.byId.get(Number(raw))?.label || text(raw);
+        };
+        if ((meta?.type || "").startsWith("RefList:")) return listValues(value).map(one).filter(Boolean).join(", ");
+        return one(value);
+      }
+      if (meta?.type === "ChoiceList") return listValues(value).map(text).filter(Boolean).join(", ");
+      return text(value);
+    }
+
+    function displayRaw(value, meta) { return displaySimple(value, meta); }
+
+    function sourceFieldDisplay(source, row, alias) {
+      const colId = source.fields[alias];
+      if (!colId) return "";
+      return displayRaw(row[colId], source.meta.get(colId));
+    }
+
+    function sourceFieldRaw(source, row, alias) {
+      const colId = source.fields[alias];
+      return colId ? row[colId] : null;
+    }
+
+    function splitPlainValues(value) {
+      const raw = text(value);
+      if (!raw) return [];
+      return raw.split(/[;,]/).map(part => part.trim()).filter(Boolean);
+    }
+
+    function extractServices(source, row) {
+      const colId = source.fields.Service;
+      const meta = source.meta.get(colId);
+      const raw = row[colId];
+      const target = refTarget(meta?.type || "");
+      const labels = [];
+      const communities = [];
+      if (target) {
+        const catalog = state.refCatalogs.get(target);
+        listValues(raw).forEach(value => {
+          if (value === null || value === undefined || value === "" || Number(value) === 0) return;
+          const item = catalog?.byId.get(Number(value));
+          const label = item?.label || text(value);
+          if (label) labels.push(label);
+          (item?.communities || []).forEach(value => communities.push(value));
+        });
+      } else {
+        splitPlainValues(sourceFieldDisplay(source, row, "Service")).forEach(value => labels.push(value));
+      }
+
+      const serviceCatalog = state.refCatalogs.get(state.serviceCatalogId);
+      labels.forEach(label => {
+        const item = serviceCatalog?.byNormLabel.get(normWords(label));
+        (item?.communities || []).forEach(value => communities.push(value));
+      });
+
+      splitPlainValues(sourceFieldDisplay(source, row, "Community")).forEach(value => communities.push(value));
+      return {
+        services: unique(labels.length ? labels : ["Service non renseigné"]),
+        communities: unique(communities)
+      };
+    }
+
+    function dateToISO(value, defaultYear = new Date().getFullYear()) {
+      if (value === null || value === undefined || value === "") return "";
+      if (value instanceof Date) return value.toISOString().slice(0, 10);
+      if (Array.isArray(value)) {
+        if (["d", "D"].includes(value[0])) return dateToISO(value[1], defaultYear);
+        return dateToISO(value[1] ?? value.join(" "), defaultYear);
+      }
+      if (typeof value === "number" && Number.isFinite(value)) {
+        const ms = Math.abs(value) >= 100000000000 ? value : value * 1000;
+        const date = new Date(ms);
+        return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+      }
+      const stringValue = text(value).replace(/\u00a0/g, " ");
+      if (!stringValue || stringValue === "-") return "";
+      if (/^\d{9,13}$/.test(stringValue)) {
+        const numeric = Number(stringValue);
+        const ms = stringValue.length >= 12 ? numeric : numeric * 1000;
+        const date = new Date(ms);
+        return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+      }
+      let match = stringValue.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+      if (match) return `${match[1]}-${match[2]}-${match[3]}`;
+      match = stringValue.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/);
+      if (match) {
+        let year = match[3] ? Number(match[3]) : Number(defaultYear);
+        if (year < 100) year += 2000;
+        const month = Number(match[2]);
+        const day = Number(match[1]);
+        const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const check = new Date(`${iso}T00:00:00Z`);
+        return check.getUTCFullYear() === year && check.getUTCMonth() + 1 === month && check.getUTCDate() === day ? iso : "";
+      }
+      const parsed = Date.parse(stringValue);
+      return Number.isNaN(parsed) ? "" : new Date(parsed).toISOString().slice(0, 10);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "Sans cible";
+      const [year, month, day] = iso.split("-");
+      return `${day}/${month}/${year}`;
+    }
+
+    function truncate(value, max = 88) {
+      const clean = text(value).replace(/\s+/g, " ");
+      return clean.length > max ? `${clean.slice(0, max - 1).trim()}…` : clean;
+    }
+
+    function normalizeRecord(source, row) {
+      const serviceData = extractServices(source, row);
+      const category = sourceFieldDisplay(source, row, "Category") || "Sans catégorie";
+      const description = sourceFieldDisplay(source, row, "Description");
+      let title = sourceFieldDisplay(source, row, "Title");
+      if (!title && source.key === "emm") title = description ? `${category} — ${truncate(description, 78)}` : category;
+      if (!title) title = description ? truncate(description, 92) : category;
+      return {
+        uid: `${source.key}:${row.id}`,
+        rowId: Number(row.id),
+        sourceKey: source.key,
+        sourceLabel: source.label,
+        projectionCategory: source.projectionLabel || source.label,
+        services: serviceData.services,
+        serviceLabel: serviceData.services.join(", "),
+        communities: serviceData.communities,
+        title: title || "Sujet sans intitulé",
+        category,
+        description,
+        caseValue: sourceFieldDisplay(source, row, "Case"),
+        priority: sourceFieldDisplay(source, row, "Priority"),
+        modifiedISO: dateToISO(sourceFieldRaw(source, row, "Modified")),
+        status: sourceFieldDisplay(source, row, "Status"),
+        state: sourceFieldDisplay(source, row, "State"),
+        assigned: sourceFieldDisplay(source, row, "Assigned"),
+        targetISO: dateToISO(sourceFieldRaw(source, row, "Target")),
+        createdISO: dateToISO(sourceFieldRaw(source, row, "Created")),
+        comment: sourceFieldDisplay(source, row, "Comment")
+      };
+    }
+
+    function enrichCommunities(records) {
+      const byService = new Map();
+      records.forEach(record => {
+        if (!record.communities.length) return;
+        record.services.forEach(service => {
+          const key = normWords(service);
+          if (!byService.has(key)) byService.set(key, new Set());
+          record.communities.forEach(value => byService.get(key).add(value));
+        });
+      });
+      records.forEach(record => {
+        if (!record.communities.length) {
+          record.services.forEach(service => (byService.get(normWords(service)) || []).forEach(value => record.communities.push(value)));
+        }
+        record.communities = unique(record.communities.length ? record.communities : ["Non renseignée"]);
+      });
+    }
+
+    function buildCategoryColors() {
+      state.categoryColors = new Map(
+        state.sources.map((source, index) => [
+          source.projectionLabel || source.label,
+          source.projectionColor || CATEGORY_COLORS[index % CATEGORY_COLORS.length]
+        ])
+      );
+    }
+
+    function projectionTextColor(category) {
+      const source = state.sources.find(item => (item.projectionLabel || item.label) === category);
+      return source?.projectionTextColor || "#fff";
+    }
+
+    function recordValues(record, field) {
+      if (field === "service") return record.services;
+      if (field === "community") return record.communities;
+      if (field === "source") return [record.sourceLabel];
+      if (field === "priority") return [record.priority || EMPTY];
+      if (field === "status") return [record.status || EMPTY];
+      if (field === "health") return [record.state || EMPTY];
+      if (field === "target") return [record.targetISO || NO_TARGET];
+      return [];
+    }
+
+    function matchesFilter(record, field, value) {
+      if (!value) return true;
+      return recordValues(record, field).includes(value);
+    }
+
+    function recordsMatchingFilters(excludeField = "") {
+      return state.records.filter(record => Object.entries(state.filters).every(([field, value]) => field === excludeField || matchesFilter(record, field, value)));
+    }
+
+    function filteredRecords() { return recordsMatchingFilters(""); }
+
+    function optionLabel(field, value) {
+      if (value === EMPTY) return "Non renseigné";
+      if (value === NO_TARGET) return "Sans date cible";
+      if (field === "target") return formatDate(value);
+      return value;
+    }
+
+    function priorityRank(value) {
+      const match = normWords(value).match(/^p\s*(\d+)/);
+      return match ? Number(match[1]) : 99;
+    }
+
+    function statusRank(value) {
+      const order = ["en attente cu", "en cours dud", "en cours dt", "dispatch", "en conception", "déployé", "termine", "terminé"];
+      const normalized = normWords(value);
+      const index = order.findIndex(item => normWords(item) === normalized);
+      return index >= 0 ? index : 90;
+    }
+
+    function getFilterOptions(field) {
+      const counts = new Map();
+      recordsMatchingFilters(field).forEach(record => recordValues(record, field).forEach(value => counts.set(value, (counts.get(value) || 0) + 1)));
+      const options = [...counts.entries()].map(([value, count]) => ({ value, label: optionLabel(field, value), count }));
+      options.sort((a, b) => {
+        if (field === "source") {
+          const order = ["EMM", "Infra & Flux", "Chantiers de conception"];
+          return order.indexOf(a.value) - order.indexOf(b.value) || a.label.localeCompare(b.label, "fr");
+        }
+        if (field === "priority") return priorityRank(a.value) - priorityRank(b.value) || a.label.localeCompare(b.label, "fr");
+        if (field === "status") return statusRank(a.value) - statusRank(b.value) || a.label.localeCompare(b.label, "fr");
+        if (field === "target") {
+          if (a.value === NO_TARGET) return 1;
+          if (b.value === NO_TARGET) return -1;
+          return a.value.localeCompare(b.value);
+        }
+        if (a.value === EMPTY) return 1;
+        if (b.value === EMPTY) return -1;
+        return a.label.localeCompare(b.label, "fr", { sensitivity: "base" });
+      });
+      return options;
+    }
+
+    class SmartFilter {
+      constructor(field, config) {
+        this.field = field;
+        this.input = $(config.input);
+        this.list = $(config.list);
+        this.clear = $(config.clear);
+        this.placeholder = config.placeholder;
+        this.activeIndex = -1;
+        this.visibleOptions = [];
+        this.bind();
+      }
+      bind() {
+        this.input.addEventListener("focus", () => this.open());
+        this.input.addEventListener("input", () => {
+          const current = state.filters[this.field];
+          if (current && this.input.value !== optionLabel(this.field, current)) {
+            state.filters[this.field] = "";
+            state.highlight = null;
+            renderDashboard(this.field);
+          }
+          this.renderSuggestions();
+          this.updateClear();
+        });
+        this.input.addEventListener("keydown", event => {
+          if (event.key === "ArrowDown") { event.preventDefault(); this.move(1); }
+          else if (event.key === "ArrowUp") { event.preventDefault(); this.move(-1); }
+          else if (event.key === "Enter") {
+            if (this.activeIndex >= 0 && this.visibleOptions[this.activeIndex]) { event.preventDefault(); this.select(this.visibleOptions[this.activeIndex].value); }
+          } else if (event.key === "Escape") this.close();
+        });
+        this.input.addEventListener("blur", () => setTimeout(() => { this.close(); this.sync(); }, 120));
+        this.clear.addEventListener("mousedown", event => event.preventDefault());
+        this.clear.addEventListener("click", () => this.select(""));
+      }
+      open() { this.renderSuggestions(); this.list.classList.add("open"); }
+      close() { this.list.classList.remove("open"); this.activeIndex = -1; }
+      move(delta) {
+        if (!this.list.classList.contains("open")) this.open();
+        if (!this.visibleOptions.length) return;
+        this.activeIndex = Math.max(0, Math.min(this.visibleOptions.length - 1, this.activeIndex + delta));
+        this.renderSuggestions(true);
+      }
+      renderSuggestions(keepIndex = false) {
+        const query = normWords(this.input.value);
+        const options = getFilterOptions(this.field).filter(option => !query || normWords(option.label).includes(query));
+        this.visibleOptions = options.slice(0, 80);
+        if (!keepIndex) this.activeIndex = -1;
+        if (!this.visibleOptions.length) {
+          this.list.innerHTML = '<div class="suggestion-empty">Aucune option disponible.</div>';
+        } else {
+          this.list.innerHTML = this.visibleOptions.map((option, index) => `<button type="button" class="suggestion ${index === this.activeIndex ? "active" : ""}" data-value="${esc(option.value)}"><span class="suggestion-label">${esc(option.label)}</span><span class="suggestion-count">${option.count}</span></button>`).join("");
+          this.list.querySelectorAll("[data-value]").forEach(button => {
+            button.addEventListener("mousedown", event => event.preventDefault());
+            button.addEventListener("click", () => this.select(button.dataset.value));
+          });
+          if (this.activeIndex >= 0) this.list.children[this.activeIndex]?.scrollIntoView({ block: "nearest" });
+        }
+        this.list.classList.add("open");
+      }
+      select(value) {
+        state.filters[this.field] = value;
+        state.highlight = null;
+        this.close();
+        renderDashboard();
+      }
+      updateClear() { this.clear.style.display = this.input.value || state.filters[this.field] ? "block" : "none"; }
+      sync() {
+        const value = state.filters[this.field];
+        this.input.value = value ? optionLabel(this.field, value) : "";
+        this.input.placeholder = this.placeholder;
+        this.updateClear();
+      }
+    }
+
+    function setupSmartFilters() {
+      Object.entries(FILTER_CONFIG).forEach(([field, config]) => state.controls.set(field, new SmartFilter(field, config)));
+      document.addEventListener("mousedown", event => {
+        state.controls.forEach(control => { if (!control.input.closest(".smart-filter").contains(event.target)) control.close(); });
+      });
+    }
+
+    function isFinalStatus(status) {
+      const value = normWords(status);
+      return ["déployé", "deploie", "termine", "terminé", "terminée"].map(normWords).includes(value);
+    }
+    function isDtStatus(status) { return norm(status) === "encoursdt"; }
+    function isDeployed(status) { return ["deploye", "deployee"].includes(norm(status)); }
+    function isCompleted(status) { return ["termine", "terminee"].includes(norm(status)); }
+    function isOverdue(record) { return norm(record.state) === "enretard"; }
+    function isAtRisk(record) { return norm(record.state) === "arisque"; }
+
+    function priorityClass(priority) {
+      const rank = priorityRank(priority);
+      return rank === 0 ? "prio-p0" : rank === 1 ? "prio-p1" : rank === 2 ? "prio-p2" : rank === 3 ? "prio-p3" : rank === 4 ? "prio-p4" : "prio-default";
+    }
+
+    function highlightMatches(records) { return !state.highlight || intersects(records, state.highlight.ids); }
+
+    function applySubsetVisual(element, records, activeKey = "") {
+      element.classList.toggle("is-dimmed", Boolean(state.highlight) && !highlightMatches(records));
+      if (activeKey) element.classList.toggle("active", state.highlight?.key === activeKey);
+    }
+
+    function toggleHighlight(key, label, records) {
+      if (state.highlight?.key === key) state.highlight = null;
+      else state.highlight = { key, label, ids: new Set(records.map(record => record.uid)) };
+      renderDashboard();
+    }
+
+    function renderSelection(records) {
+      if (state.highlight && !intersects(records, state.highlight.ids)) state.highlight = null;
+      const container = $("visualSelection");
+      if (!state.highlight) {
+        container.classList.remove("visible");
+        return;
+      }
+      const count = records.filter(record => state.highlight.ids.has(record.uid)).length;
+      $("selectionText").textContent = `${state.highlight.label} · ${count} sujet${count > 1 ? "s" : ""}`;
+      container.classList.add("visible");
+    }
+
+    function treemapWorst(row, side) {
+      if (!row.length || side <= 0) return Infinity;
+      const sum = row.reduce((total, item) => total + item.area, 0);
+      const min = Math.min(...row.map(item => item.area));
+      const max = Math.max(...row.map(item => item.area));
+      if (!sum || !min) return Infinity;
+      return Math.max(side * side * max / (sum * sum), (sum * sum) / (side * side * min));
+    }
+
+    function placeTreemapRow(row, rect, output) {
+      const rowArea = row.reduce((sum, item) => sum + item.area, 0);
+      if (!row.length || !rowArea || rect.width <= 0 || rect.height <= 0) return rect;
+      if (rect.width >= rect.height) {
+        const rowWidth = rowArea / rect.height;
+        let cursorY = rect.y;
+        row.forEach((item, index) => {
+          const itemHeight = index === row.length - 1 ? rect.y + rect.height - cursorY : item.area / rowWidth;
+          output.push({ ...item, x: rect.x, y: cursorY, width: rowWidth, height: itemHeight });
+          cursorY += itemHeight;
+        });
+        return { x: rect.x + rowWidth, y: rect.y, width: Math.max(0, rect.width - rowWidth), height: rect.height };
+      }
+      const rowHeight = rowArea / rect.width;
+      let cursorX = rect.x;
+      row.forEach((item, index) => {
+        const itemWidth = index === row.length - 1 ? rect.x + rect.width - cursorX : item.area / rowHeight;
+        output.push({ ...item, x: cursorX, y: rect.y, width: itemWidth, height: rowHeight });
+        cursorX += itemWidth;
+      });
+      return { x: rect.x, y: rect.y + rowHeight, width: rect.width, height: Math.max(0, rect.height - rowHeight) };
+    }
+
+    function squarifiedTreemap(items, x, y, width, height) {
+      if (!items.length || width <= 0 || height <= 0) return [];
+      const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+      const scale = totalWeight ? width * height / totalWeight : 0;
+      const remaining = items.map(item => ({ ...item, area: item.weight * scale }));
+      const output = [];
+      let rect = { x, y, width, height };
+      let row = [];
+      while (remaining.length) {
+        const candidate = remaining[0];
+        const side = Math.min(rect.width, rect.height);
+        if (!row.length || treemapWorst([...row, candidate], side) <= treemapWorst(row, side)) row.push(remaining.shift());
+        else { rect = placeTreemapRow(row, rect, output); row = []; }
+      }
+      if (row.length) placeTreemapRow(row, rect, output);
+      return output;
+    }
+
+    function renderServiceTreemap(records) {
+      const groups = new Map();
+      records.forEach(record => record.services.forEach(service => {
+        if (!groups.has(service)) groups.set(service, []);
+        groups.get(service).push(record);
+      }));
+      const entries = [...groups.entries()].map(([service, items]) => {
+        const uniqueItems = unique(items.map(item => item.uid)).map(uid => items.find(item => item.uid === uid));
+        const conceptionCount = uniqueItems.filter(item => item.sourceKey === "conception").length;
+        return { service, items: uniqueItems, count: uniqueItems.length, conceptionCount, visualWeight: uniqueItems.length + conceptionCount };
+      }).sort((a, b) => b.visualWeight - a.visualWeight || b.count - a.count || a.service.localeCompare(b.service, "fr"));
+      $("serviceCountBadge").textContent = `${entries.length} service${entries.length > 1 ? "s" : ""}`;
+      const container = $("serviceTreemap");
+      if (!entries.length) { container.innerHTML = '<div class="empty-state">Aucun sujet pour les filtres sélectionnés.</div>'; return; }
+      const width = Math.max(320, container.clientWidth || 900);
+      const height = Math.max(260, container.clientHeight || 350);
+      const maxCount = Math.max(1, ...entries.map(entry => entry.count));
+      const maxWeight = Math.max(1, ...entries.map(entry => entry.visualWeight));
+      const minWeight = Math.max(1, maxWeight * .28);
+      const layout = squarifiedTreemap(entries.map(entry => ({ ...entry, weight: Math.max(entry.visualWeight, minWeight) })), 0, 0, width, height);
+      const gap = 2;
+      container.innerHTML = layout.map(rect => {
+        const tileWidth = Math.max(0, rect.width - gap * 2);
+        const tileHeight = Math.max(0, rect.height - gap * 2);
+        const ratio = rect.visualWeight / maxWeight;
+        const lightness = Math.round(96 - ratio * 18);
+        const compact = tileWidth < 118 || tileHeight < 76;
+        const key = `service:${rect.service}`;
+        const classes = ["service-tile", compact ? "compact" : "", state.highlight?.key === key ? "active" : "", state.highlight && !highlightMatches(rect.items) ? "is-dimmed" : ""].filter(Boolean).join(" ");
+        const conceptionBadge = rect.conceptionCount ? `<span class="service-conception-badge" title="${rect.conceptionCount} sujet${rect.conceptionCount > 1 ? "s" : ""} de chantier de conception · pondération renforcée">C</span>` : "";
+        const title = `${rect.service} — ${rect.count} sujet${rect.count > 1 ? "s" : ""}${rect.conceptionCount ? ` · ${rect.conceptionCount} chantier${rect.conceptionCount > 1 ? "s" : ""} de conception (poids renforcé)` : ""}`;
+        return `<button class="${classes}" data-service-key="${esc(key)}" style="left:${rect.x + gap}px;top:${rect.y + gap}px;width:${tileWidth}px;height:${tileHeight}px;background:hsl(220 68% ${lightness}%);" title="${esc(title)}"><span class="service-tile-head"><span class="service-name-row"><span class="service-name">${esc(rect.service)}</span>${conceptionBadge}</span><span class="service-value">${rect.count}</span></span></button>`;
+      }).join("");
+      layout.forEach(rect => {
+        container.querySelector(`[data-service-key="${CSS.escape(`service:${rect.service}`)}"]`)?.addEventListener("click", () => toggleHighlight(`service:${rect.service}`, `Service : ${rect.service}`, rect.items));
+      });
+    }
+
+    function renderOverview(records) {
+      const groups = [
+        { element: $("ongoingMetric"), count: $("ongoingCount"), key: "overview:ongoing", label: "Demandes en cours", items: records.filter(record => record.status && !isFinalStatus(record.status)) },
+        { element: $("overdueMetric"), count: $("overdueCount"), key: "overview:overdue", label: "État : En retard", items: records.filter(isOverdue) },
+        { element: $("riskMetric"), count: $("riskCount"), key: "overview:risk", label: "État : À risque", items: records.filter(isAtRisk) }
+      ];
+      groups.forEach(group => {
+        group.count.textContent = group.items.length;
+        applySubsetVisual(group.element, group.items, group.key);
+        group.element.onclick = () => toggleHighlight(group.key, group.label, group.items);
+      });
+      $("acmossTotal").textContent = `${records.length} sujet${records.length > 1 ? "s" : ""}`;
+      renderServiceTreemap(records);
+    }
+
+    function buildProjectionBuckets() {
+      const now = new Date();
+      const months = [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)];
+      const buckets = [];
+      months.forEach(monthDate => {
+        const year = monthDate.getFullYear();
+        const month = monthDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let startDay = 1; startDay <= daysInMonth; startDay += 7) {
+          const endDay = Math.min(startDay + 6, daysInMonth);
+          const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(startDay).padStart(2, "0")}`;
+          buckets.push({ key, year, month, startDay, endDay, categories: new Map(), records: [] });
+        }
+      });
+      return buckets;
+    }
+
+    function projectionBucketKey(iso) {
+      if (!iso) return "";
+      const [yearText, monthText, dayText] = iso.split("-");
+      const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+      if (!year || !month || !day) return "";
+      const startDay = Math.floor((day - 1) / 7) * 7 + 1;
+      return `${year}-${String(month).padStart(2, "0")}-${String(startDay).padStart(2, "0")}`;
+    }
+
+    function bucketLabel(bucket) {
+      const monthName = new Date(bucket.year, bucket.month, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+      return `${bucket.startDay}–${bucket.endDay}<br>${monthName.charAt(0).toUpperCase()}${monthName.slice(1)}`;
+    }
+
+    function niceTicks(maxValue) {
+      if (maxValue <= 0) return [0, 1];
+      if (maxValue <= 8) return Array.from({ length: maxValue + 1 }, (_, index) => index);
+      const rawStep = maxValue / 5;
+      const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+      const normalized = rawStep / magnitude;
+      const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+      const step = nice * magnitude;
+      const top = Math.ceil(maxValue / step) * step;
+      const ticks = [];
+      for (let value = 0; value <= top; value += step) ticks.push(value);
+      return ticks;
+    }
+
+    function renderDtMetrics(records) {
+      const groups = [
+        { element: $("dtMetric"), count: $("dtCount"), key: "status:encoursdt", label: "Statut : En cours DT", items: records.filter(record => isDtStatus(record.status)) },
+        { element: $("deployedMetric"), count: $("deployedCount"), key: "status:deploye", label: "Statut : Déployé", items: records.filter(record => isDeployed(record.status)) },
+        { element: $("completedMetric"), count: $("completedCount"), key: "status:termine", label: "Statut : Terminé", items: records.filter(record => isCompleted(record.status)) }
+      ];
+      groups.forEach(group => {
+        group.count.textContent = group.items.length;
+        applySubsetVisual(group.element, group.items, group.key);
+        group.element.onclick = () => toggleHighlight(group.key, group.label, group.items);
+      });
+      $("dtTotal").textContent = `${records.length} sujet${records.length > 1 ? "s" : ""}`;
+    }
+
+    function renderProjection(records) {
+      const buckets = buildProjectionBuckets();
+      const byKey = new Map(buckets.map(bucket => [bucket.key, bucket]));
+      records.forEach(record => {
+        if (!record.targetISO) return;
+        const bucket = byKey.get(projectionBucketKey(record.targetISO));
+        if (!bucket) return;
+        bucket.records.push(record);
+        if (!bucket.categories.has(record.projectionCategory)) bucket.categories.set(record.projectionCategory, []);
+        bucket.categories.get(record.projectionCategory).push(record);
+      });
+      const projectionRecords = buckets.flatMap(bucket => bucket.records);
+      const categories = unique(projectionRecords.map(record => record.projectionCategory)).sort((a, b) => {
+        const order = ["Configuration EMM", "Infra & Flux", "Chantier de conception"];
+        const indexA = order.indexOf(a);
+        const indexB = order.indexOf(b);
+        if (indexA !== -1 || indexB !== -1) return (indexA === -1 ? 999 : indexA) - (indexB === -1 ? 999 : indexB);
+        return a.localeCompare(b, "fr", { sensitivity: "base" });
+      });
+      const legend = $("projectionLegend");
+      if (!categories.length) legend.innerHTML = '<span class="panel-caption">Aucun périmètre à projeter sur les deux mois.</span>';
+      else {
+        legend.innerHTML = categories.map(category => {
+          const items = projectionRecords.filter(record => record.projectionCategory === category);
+          const key = `projection-category:${category}`;
+          const classes = ["legend-item", state.highlight?.key === key ? "active" : "", state.highlight && !highlightMatches(items) ? "is-dimmed" : ""].filter(Boolean).join(" ");
+          return `<button type="button" class="${classes}" data-category-key="${esc(key)}"><span class="legend-dot" style="background:${state.categoryColors.get(category)}"></span>${esc(category)}</button>`;
+        }).join("");
+        categories.forEach(category => {
+          const items = projectionRecords.filter(record => record.projectionCategory === category);
+          legend.querySelector(`[data-category-key="${CSS.escape(`projection-category:${category}`)}"]`)?.addEventListener("click", () => toggleHighlight(`projection-category:${category}`, `Périmètre : ${category}`, items));
+        });
+      }
+
+      const maxValue = Math.max(1, ...buckets.map(bucket => bucket.records.length));
+      const ticks = niceTicks(maxValue);
+      const axisMax = Math.max(1, ticks[ticks.length - 1]);
+      const chartHeight = 172;
+      $("yAxis").innerHTML = ticks.map(value => `<span class="y-label" style="bottom:${43 + value / axisMax * chartHeight}px">${value}</span>`).join("");
+      const plot = $("projectionPlot");
+      plot.style.gridTemplateColumns = `repeat(${buckets.length}, minmax(68px, 1fr))`;
+      const gridTicks = ticks.filter(value => value > 0 && value < axisMax && value !== 2);
+      plot.innerHTML = `${gridTicks.map(value => `<span class="grid-line" style="bottom:${43 + value / axisMax * chartHeight}px"></span>`).join("")}${buckets.map(bucket => {
+        const total = bucket.records.length;
+        const totalHeight = total / axisMax * chartHeight;
+        const segments = categories.map(category => {
+          const items = bucket.categories.get(category) || [];
+          if (!items.length) return "";
+          const height = total ? items.length / total * 100 : 0;
+          const key = `projection:${bucket.key}:${category}`;
+          const classes = ["stack-segment", state.highlight && !highlightMatches(items) ? "is-dimmed" : ""].filter(Boolean).join(" ");
+          const label = height >= 15 ? items.length : "";
+          return `<button type="button" class="${classes}" data-projection-key="${esc(key)}" style="height:${height}%;background:${state.categoryColors.get(category)};color:${projectionTextColor(category)}" title="${esc(category)} · ${bucket.startDay}–${bucket.endDay} : ${items.length}">${label}</button>`;
+        }).join("");
+        return `<div class="week-column"><div class="stack-area"><div><div class="week-total">${total || ""}</div><div class="stack-total" style="height:${totalHeight}px">${segments}</div></div></div><div class="week-label">${bucketLabel(bucket)}</div></div>`;
+      }).join("")}`;
+      buckets.forEach(bucket => categories.forEach(category => {
+        const items = bucket.categories.get(category) || [];
+        if (!items.length) return;
+        const key = `projection:${bucket.key}:${category}`;
+        plot.querySelector(`[data-projection-key="${CSS.escape(key)}"]`)?.addEventListener("click", () => toggleHighlight(key, `${category} · ${bucket.startDay}–${bucket.endDay} ${new Date(bucket.year, bucket.month).toLocaleDateString("fr-FR", { month: "long" })}`, items));
+      }));
+      $("projectionTotal").textContent = `${projectionRecords.length} sujet${projectionRecords.length > 1 ? "s" : ""}`;
+      const noTarget = records.filter(record => !record.targetISO).length;
+      $("noTargetNote").textContent = `${noTarget} sujet${noTarget > 1 ? "s" : ""} sans date cible dans le périmètre filtré.`;
+    }
+
+    function renderAlerts(records) {
+      const alerts = records.filter(record => isOverdue(record) || isAtRisk(record)).sort((a, b) => {
+        const severityA = isOverdue(a) ? 0 : 1;
+        const severityB = isOverdue(b) ? 0 : 1;
+        return severityA - severityB || (a.targetISO || "9999").localeCompare(b.targetISO || "9999") || priorityRank(a.priority) - priorityRank(b.priority);
+      });
+      $("alertCount").textContent = `${alerts.length} sujet${alerts.length > 1 ? "s" : ""}`;
+      if (!alerts.length) {
+        $("alertsList").innerHTML = '<div class="empty-state good">Aucun sujet avec un État « En retard » ou « À risque ».</div>';
+        return;
+      }
+      $("alertsList").innerHTML = alerts.map(record => {
+        const overdue = isOverdue(record);
+        const key = `record:${record.uid}`;
+        const classes = ["alert-item", overdue ? "" : "risk", state.highlight?.key === key ? "active" : "", state.highlight && !state.highlight.ids.has(record.uid) ? "is-dimmed" : ""].filter(Boolean).join(" ");
+        return `<button type="button" class="${classes}" data-alert-uid="${esc(record.uid)}"><div class="alert-title">${esc(record.serviceLabel)} — ${esc(record.title)}</div><div class="alert-meta"><span class="tag ${overdue ? "danger" : "risk"}">État : ${esc(record.state || (overdue ? "En retard" : "À risque"))}</span>${record.targetISO ? `<span class="tag">Cible ${esc(formatDate(record.targetISO))}</span>` : ""}${record.priority ? `<span class="tag prio">${esc(record.priority)}</span>` : ""}${record.status ? `<span class="tag">${esc(record.status)}</span>` : ""}</div></button>`;
+      }).join("");
+      alerts.forEach(record => $("alertsList").querySelector(`[data-alert-uid="${CSS.escape(record.uid)}"]`)?.addEventListener("click", () => toggleHighlight(`record:${record.uid}`, `${record.serviceLabel} — ${record.title}`, [record])));
+    }
+
+    function closeSubjectModal() {
+      const modal = $("subjectModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      state.modalUid = "";
+    }
+
+    function detailBlock(label, value, wide = false) {
+      const display = text(value) || "Non renseigné";
+      return `<div class="subject-detail-item${wide ? " wide" : ""}"><div class="subject-detail-label">${esc(label)}</div><div class="subject-detail-value">${esc(display)}</div></div>`;
+    }
+
+    function openSubjectModal(record) {
+      if ($("subjectModal").classList.contains("open") && state.modalUid === record.uid) {
+        closeSubjectModal();
+        return;
+      }
+      $("subjectModalKicker").textContent = record.sourceLabel;
+      $("subjectModalTitle").textContent = record.title;
+      $("subjectModalSubtitle").textContent = record.serviceLabel || "Service non renseigné";
+      const details = [
+        detailBlock("Service utilisateur", record.serviceLabel),
+        detailBlock("Communauté", (record.communities || []).join(", ")),
+        detailBlock("Périmètre", record.sourceLabel),
+        detailBlock("Catégorie", record.category),
+        detailBlock("Cas", record.caseValue),
+        detailBlock("Priorité", record.priority),
+        detailBlock("État", record.state),
+        detailBlock("Statut", record.status),
+        detailBlock("Date cible", record.targetISO ? formatDate(record.targetISO) : ""),
+        detailBlock("Assignée à", record.assigned),
+        detailBlock("Modifiée le", record.modifiedISO ? formatDate(record.modifiedISO) : ""),
+        detailBlock("Créé le", record.createdISO ? formatDate(record.createdISO) : ""),
+        detailBlock("Description", record.description, true),
+        detailBlock("Commentaire", record.comment, true)
+      ];
+      $("subjectModalBody").innerHTML = `<div class="subject-detail-grid">${details.join("")}</div>`;
+      const modal = $("subjectModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+      state.modalUid = record.uid;
+      $("subjectModalClose").focus();
+    }
+
+    function renderSubjects(records) {
+      const subjectRecords = state.highlight
+        ? records.filter(record => state.highlight.ids.has(record.uid))
+        : records;
+      const sorted = [...subjectRecords].sort((a, b) => {
+        const stateA = isOverdue(a) ? 0 : isAtRisk(a) ? 1 : 2;
+        const stateB = isOverdue(b) ? 0 : isAtRisk(b) ? 1 : 2;
+        return stateA - stateB || priorityRank(a.priority) - priorityRank(b.priority) || (a.targetISO || "9999").localeCompare(b.targetISO || "9999") || a.title.localeCompare(b.title, "fr");
+      });
+      $("subjectCount").textContent = `${sorted.length} sujet${sorted.length > 1 ? "s" : ""}`;
+      if (!sorted.length) {
+        const message = state.highlight
+          ? "Aucun sujet ne correspond à la sélection active et aux filtres."
+          : "Aucun sujet ne correspond aux filtres sélectionnés.";
+        $("subjectsGrid").innerHTML = `<div class="empty-state" style="grid-column:1/-1">${message}</div>`;
+        return;
+      }
+      $("subjectsGrid").innerHTML = sorted.map(record => {
+        const key = `record:${record.uid}`;
+        const classes = ["subject-card", state.highlight?.key === key ? "active" : ""].filter(Boolean).join(" ");
+        const stateClass = isOverdue(record) ? "danger" : isAtRisk(record) ? "risk" : "";
+        return `<article class="${classes}" data-subject-card-uid="${esc(record.uid)}"><button type="button" class="subject-card-main" data-subject-select-uid="${esc(record.uid)}" aria-label="Mettre en évidence ${esc(record.title)}"><div class="subject-eyebrow"><span class="subject-source">${esc(record.sourceLabel)}</span><span class="subject-category">${esc(record.category)}</span></div><div class="subject-title">${esc(record.title)}</div><div class="subject-service">${esc(record.serviceLabel)}</div><div class="subject-meta"><span class="tag ${priorityClass(record.priority)}">${esc(record.priority || "Sans priorité")}</span><span class="tag ${stateClass}">État : ${esc(record.state || "Non renseigné")}</span><span class="tag">Statut : ${esc(record.status || "Non renseigné")}</span><span class="tag">Cible : ${esc(record.targetISO ? formatDate(record.targetISO) : "Non renseignée")}</span></div></button><button type="button" class="subject-zoom-button" data-subject-zoom-uid="${esc(record.uid)}" aria-label="Ouvrir le détail de ${esc(record.title)}" title="Voir le détail">⤢</button></article>`;
+      }).join("");
+      sorted.forEach(record => {
+        $("subjectsGrid").querySelector(`[data-subject-select-uid="${CSS.escape(record.uid)}"]`)?.addEventListener("click", () => toggleHighlight(`record:${record.uid}`, `${record.serviceLabel} — ${record.title}`, [record]));
+        $("subjectsGrid").querySelector(`[data-subject-zoom-uid="${CSS.escape(record.uid)}"]`)?.addEventListener("click", event => {
+          event.stopPropagation();
+          openSubjectModal(record);
+        });
+      });
+    }
+
+    function renderDashboard(skipControl = "") {
+      const records = filteredRecords();
+      renderSelection(records);
+      renderOverview(records);
+      renderDtMetrics(records);
+      renderProjection(records);
+      renderAlerts(records);
+      renderSubjects(records);
+      state.controls.forEach((control, field) => { if (field !== skipControl) control.sync(); });
+    }
+
+    async function loadData() {
+      if (state.loading) return;
+      state.loading = true;
+      $("refreshState").textContent = "Chargement…";
+      $("messageBox").innerHTML = "";
+      try {
+        state.tableIds = await grist.docApi.listTables();
+        await loadMetadata();
+        const warnings = await loadSources();
+        if (!state.sources.length) throw new Error("Aucune des trois tables attendues n’a pu être chargée.");
+        await loadReferenceCatalogs();
+        state.records = state.sources.flatMap(source => source.rows.map(row => normalizeRecord(source, row))).filter(record => record.rowId);
+        enrichCommunities(state.records);
+        buildCategoryColors();
+        state.highlight = null;
+        if (warnings.length) $("messageBox").innerHTML = `<div class="warning"><strong>Chargement partiel.</strong> ${esc(warnings.join(" · "))}</div>`;
+        renderDashboard();
+        $("refreshState").textContent = `Actualisé à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+      } catch (error) {
+        console.error(error);
+        $("refreshState").textContent = "Erreur";
+        $("messageBox").innerHTML = `<div class="error"><strong>Chargement impossible.</strong> ${esc(error.message || String(error))}</div>`;
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    function scheduleReload() {
+      clearTimeout(state.reloadTimer);
+      state.reloadTimer = setTimeout(loadData, 350);
+    }
+
+    function bind() {
+      setupSmartFilters();
+      $("refreshBtn").addEventListener("click", loadData);
+      $("resetBtn").addEventListener("click", () => {
+        Object.keys(state.filters).forEach(field => state.filters[field] = "");
+        state.highlight = null;
+        renderDashboard();
+      });
+      $("selectionClear").addEventListener("click", () => { state.highlight = null; renderDashboard(); });
+      $("subjectModalClose").addEventListener("click", closeSubjectModal);
+      $("subjectModal").addEventListener("mousedown", event => { if (event.target === $("subjectModal")) closeSubjectModal(); });
+      document.addEventListener("keydown", event => { if (event.key === "Escape" && $("subjectModal").classList.contains("open")) closeSubjectModal(); });
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderServiceTreemap(filteredRecords()), 120);
+      });
+    }
+
+    async function start() {
+      bind();
+      try {
+        grist.ready({ requiredAccess: "full" });
+        if (typeof grist.onRecords === "function") grist.onRecords(scheduleReload);
+        await loadData();
+        setInterval(() => { if (!document.hidden) loadData(); }, 60000);
+      } catch (error) {
+        console.error(error);
+        $("refreshState").textContent = "Erreur";
+      }
+    }
+
+    start();
+  })();
+  </script>
+</body>
+</html>
