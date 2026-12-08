@@ -665,6 +665,10 @@
             <label>Direction de programme
               <select id="departmentMapDP"><option value="">Tous les FSI</option></select>
             </label>
+            <label class="department-overseas-toggle" style="min-width:auto;flex-direction:row;align-items:center;gap:7px;text-transform:none;letter-spacing:0">
+              <input id="showOverseasTerritories" type="checkbox" checked>
+              Afficher les territoires ultramarins
+            </label>
             <button class="btn" id="departmentZoomIn" type="button" title="Zoom avant">＋</button>
             <button class="btn" id="departmentZoomOut" type="button" title="Zoom arrière">－</button>
             <button class="btn" id="departmentZoomIdf" type="button">Zoom Île-de-France</button>
@@ -2303,6 +2307,8 @@
     let departmentMapLevel = "department";
     let departmentDataMode = "portabilities"; // portabilités | commandes SIM
     let departmentMapDPFilter = "";
+    // Les territoires ultramarins sont visibles par défaut et peuvent être masqués indépendamment des données.
+    let showOverseasTerritories = true;
     let departmentViewBox = { ...DEPARTMENT_VIEWBOX_HOME };
     let lastDepartmentLabelScale = "";
     let departmentMapStats = new Map();
@@ -2855,12 +2861,15 @@
      * Une ligne sans EO peut contribuer au volume cartographique, mais ne marque
      * pas l'unité comme « déployée » au sens de la présence d'une EO.
      */
-    function deployedUnitCount(rows) {
+    function deployedUnitCount(rows, visibleKeys = null) {
       const deployedKeys = new Set();
       rows.forEach(row => {
         if (!String(departmentDataMode === "orders" ? row.__eo : val(row, "eo") || "").trim()) return;
         const code = departmentCodeForValue(departmentDataMode === "orders" ? row.__department : val(row, "departement"));
-        if (code) deployedKeys.add(mapUnitKeyForDepartment(code));
+        if (code) {
+          const key = mapUnitKeyForDepartment(code);
+          if (!visibleKeys || visibleKeys.has(key)) deployedKeys.add(key);
+        }
       });
       return deployedKeys.size;
     }
@@ -2876,7 +2885,9 @@
         return;
       }
 
-      const totalUnits = departmentMapUnits.length;
+      const visibleUnits = departmentMapUnits.filter(unit => showOverseasTerritories || unit.inset === "metropole");
+      const visibleUnitKeys = new Set(visibleUnits.map(unit => unit.key));
+      const totalUnits = visibleUnits.length;
       const rowsByDP = new Map();
       const sourceRows = departmentSourceRows();
       sourceRows.forEach(row => {
@@ -2899,7 +2910,7 @@
       target.setAttribute("aria-label", accessibleLabel);
 
       target.innerHTML = items.map(item => {
-        const deployedCount = deployedUnitCount(item.rows);
+        const deployedCount = deployedUnitCount(item.rows, visibleUnitKeys);
         const percentage = totalUnits
           ? Math.min(100, deployedCount / totalUnits * 100)
           : 0;
@@ -3012,8 +3023,10 @@
       const maxValue = Math.max(0, ...[...departmentMapStats.values()].map(item => item.total));
       const axis = niceAxis(maxValue || 1, 4);
       const scaleMax = Math.max(axis.step, axis.max);
-      const deployedCount = [...departmentMapStats.values()].filter(item => item.eoMap.size > 0).length;
-      const totalLines = [...departmentMapStats.values()].reduce((sum, item) => sum + item.total, 0);
+      const visibleMapUnits = departmentMapUnits.filter(unit => showOverseasTerritories || unit.inset === "metropole");
+      const visibleStats = visibleMapUnits.map(unit => departmentMapStats.get(unit.key)).filter(Boolean);
+      const deployedCount = visibleStats.filter(item => item.eoMap.size > 0).length;
+      const totalLines = visibleStats.reduce((sum, item) => sum + item.total, 0);
       const unitLabel = departmentMapLevel === "department"
         ? "département(s) / territoire(s)"
         : "région(s) / territoire(s)";
@@ -3025,7 +3038,7 @@
           : "Statut du déploiement national par région";
       }
       $("departmentMapHint").textContent =
-        `${formatDepartmentNumber(deployedCount)} / ${formatDepartmentNumber(departmentMapUnits.length)} ${unitLabel} déployé(s)`
+        `${formatDepartmentNumber(deployedCount)} / ${formatDepartmentNumber(visibleMapUnits.length)} ${unitLabel} déployé(s)`
         + (departmentMapDPFilter ? ` · DP ${departmentMapDPFilter}` : " · Tous les FSI")
         + ` · ${formatDepartmentNumber(totalLines)} ${departmentDataMode === "orders" ? "SIM commandées" : "ligne(s)"}`
         + (departmentUnmappedRows
@@ -3078,14 +3091,16 @@
 
       // Les territoires ultramarins conservent chacun leur cartouche, même si le
       // référentiel GeoJSON ne fournit qu'un point synthétique pour le territoire.
-      OVERSEAS_INSETS.forEach(inset => {
-        markup += `<rect x="${inset.x}" y="${inset.y}" width="${inset.width}" height="${inset.height}"
-          rx="7" fill="#fbfcfe" stroke="#d8e0ec"/>
-          <text x="${inset.x + 7}" y="${inset.y + 13}" class="dept-map-note">${esc(inset.title)}</text>`;
-        departmentMapUnits
-          .filter(unit => unit.inset === inset.title)
-          .forEach(drawUnit);
-      });
+      if (showOverseasTerritories) {
+        OVERSEAS_INSETS.forEach(inset => {
+          markup += `<rect x="${inset.x}" y="${inset.y}" width="${inset.width}" height="${inset.height}"
+            rx="7" fill="#fbfcfe" stroke="#d8e0ec"/>
+            <text x="${inset.x + 7}" y="${inset.y + 13}" class="dept-map-note">${esc(inset.title)}</text>`;
+          departmentMapUnits
+            .filter(unit => unit.inset === inset.title)
+            .forEach(drawUnit);
+        });
+      }
 
       // L'échelle utilise le même axe arrondi que le gradient de la carte.
       const scaleY = 72;
@@ -3136,16 +3151,62 @@
       const stats = departmentMapStats.get(selectedDepartment);
 
       if (!selectedDepartment || !unit) {
+        const allUnits = departmentMapUnits.filter(item => showOverseasTerritories || item.inset === "metropole");
+        departmentTableStatuses = departmentDataMode === "orders"
+          ? ["SIM Commandées", "SIM livrées"]
+          : [...new Set(departmentMapActiveRows.map(departmentStatusLabel))].sort((a, b) => a.localeCompare(b, "fr"));
+        departmentTableRows = allUnits.flatMap(item => {
+          const itemStats = departmentMapStats.get(item.key);
+          if (!itemStats) return [];
+          const departmentLabel = departmentMapLevel === "department" ? `${item.code} · ${item.name}` : (item.territory ? `Territoire · ${item.name}` : item.name);
+          const eoRows = [...itemStats.eoMap.values()].map(eoRow => ({
+            ...eoRow,
+            departmentName: item.name,
+            departmentCode: item.code,
+            departmentLabel,
+            unitTotal: itemStats.total,
+            unitKey: item.key
+          }));
+          // Conserve aussi les unités sans EO : tous les départements restent visibles dans le tableau.
+          return eoRows.length ? eoRows : [{
+            eo: "—", dps: new Set(), total: 0, ok: 0, statuses: new Map(),
+            departmentName: item.name, departmentCode: item.code, departmentLabel,
+            unitTotal: itemStats.total, unitKey: item.key
+          }];
+        }).sort((a, b) => a.departmentLabel.localeCompare(b.departmentLabel, "fr") || b.total - a.total || a.eo.localeCompare(b.eo, "fr"));
+
         $("departmentTableTitle").textContent = departmentMapLevel === "department"
-          ? (departmentDataMode === "orders" ? "Commandes SIM par département" : "Détail départemental")
-          : (departmentDataMode === "orders" ? "Commandes SIM par région" : "Détail régional");
-        $("departmentTableHint").textContent = departmentMapLevel === "department"
-          ? (departmentDataMode === "orders" ? "Sélectionnez un département pour afficher les SIM commandées et livrées par EO." : "Sélectionnez un département ou un territoire sur la carte pour afficher les EO et leurs volumes par statut détaillé.")
-          : (departmentDataMode === "orders" ? "Sélectionnez une région pour afficher les SIM commandées et livrées par EO." : "Sélectionnez une région ou un territoire sur la carte pour afficher les EO et leurs volumes par statut détaillé.");
-        table.innerHTML = `<tbody><tr><td class="department-empty">Aucune unité sélectionnée.</td></tr></tbody>`;
-        exportButton.disabled = true;
-        departmentTableRows = [];
-        departmentTableStatuses = [];
+          ? (departmentDataMode === "orders" ? "Commandes SIM · tous les départements" : "Détail départemental · tous les départements")
+          : (departmentDataMode === "orders" ? "Commandes SIM · toutes les régions" : "Détail régional · toutes les régions");
+        $("departmentTableHint").textContent =
+          `${allUnits.length} ${departmentMapLevel === "department" ? "départements / territoires" : "régions / territoires"} affichés · ${departmentTableRows.length} lignes EO`
+          + (departmentMapDPFilter ? ` · DP ${departmentMapDPFilter}` : " · Tous les FSI")
+          + ". Cliquez sur une unité de la carte pour isoler son détail.";
+
+        const headers = [departmentMapLevel === "department" ? "Département / territoire" : "Région / territoire", "EO", "DP", ...departmentTableStatuses, "Total EO"];
+        const headerHtml = headers.map(header => departmentTableStatuses.includes(header)
+          ? `<th class="department-status-header"><span class="detail-status ${detailStatusClass(header)}">${esc(header)}</span></th>`
+          : `<th>${esc(header)}</th>`).join("");
+        const bodyHtml = departmentTableRows.map(row => {
+          const dps = [...row.dps].sort((a, b) => a.localeCompare(b, "fr"));
+          const dpHtml = dps.length ? `<div class="department-dp-list">${dps.map(dp => {
+            const color = dpColor(dp);
+            const border = String(dp).trim().toUpperCase() === "PP" ? "border:1px solid #b0b0e8;" : "";
+            return `<span class="dp-chip department-dp-chip"><span class="dot" style="background:${color};${border}"></span><strong>${esc(dp)}</strong></span>`;
+          }).join("")}</div>` : `<span class="text-muted">—</span>`;
+          const statusCells = departmentTableStatuses.map(status =>
+            `<td class="num department-status-cell"><span class="detail-status ${detailStatusClass(status)}">${formatDepartmentNumber(row.statuses.get(status) || 0)}</span></td>`
+          ).join("");
+          return `<tr><td><strong>${esc(row.departmentLabel)}</strong></td><td>${esc(row.eo)}</td><td>${dpHtml}</td>${statusCells}<td class="num"><strong>${formatDepartmentNumber(row.total)}</strong></td></tr>`;
+        }).join("");
+        const totalsByStatus = Object.fromEntries(departmentTableStatuses.map(status => [status, 0]));
+        departmentTableRows.forEach(row => departmentTableStatuses.forEach(status => { totalsByStatus[status] += row.statuses.get(status) || 0; }));
+        const footerStatusCells = departmentTableStatuses.map(status =>
+          `<td class="num department-status-cell"><span class="detail-status ${detailStatusClass(status)}">${formatDepartmentNumber(totalsByStatus[status] || 0)}</span></td>`
+        ).join("");
+        const totalValue = departmentTableRows.reduce((sum, row) => sum + row.total, 0);
+        table.innerHTML = `<thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml || `<tr><td class="department-empty" colspan="${headers.length}">Aucune ligne à afficher pour ce périmètre.</td></tr>`}</tbody><tfoot><tr><td colspan="3">Total général</td>${footerStatusCells}<td class="num">${formatDepartmentNumber(totalValue)}</td></tr></tfoot>`;
+        exportButton.disabled = !departmentTableRows.length;
         return;
       }
 
@@ -3452,23 +3513,24 @@
     }
 
     function exportDepartmentTableCsv() {
-      if (!selectedDepartment || !departmentTableRows.length) {
-        toast("Sélectionnez d'abord un département ou une région.");
+      if (!departmentTableRows.length) {
+        toast("Aucune ligne à exporter pour ce périmètre.");
         return;
       }
       const unit = departmentMapUnitLookup.get(selectedDepartment);
-      const unitType = departmentMapLevel === "department"
-        ? "Département / territoire"
-        : (unit?.territory ? "Territoire" : "Région");
-      const headers = [unitType, "EO", "DP", ...departmentTableStatuses, "Total"];
+      const allUnitsView = !selectedDepartment || !unit;
+      const unitType = departmentMapLevel === "department" ? "Département / territoire" : "Région / territoire";
+      const headers = allUnitsView
+        ? [unitType, "EO", "DP", ...departmentTableStatuses, "Total EO"]
+        : [unitType, "EO", "DP", ...departmentTableStatuses, "Total"];
       const rows = departmentTableRows.map(row => [
-        unit?.name || selectedDepartment,
+        allUnitsView ? row.departmentLabel : (unit?.name || selectedDepartment),
         row.eo,
         [...row.dps].join(", "),
         ...departmentTableStatuses.map(status => row.statuses.get(status) || 0),
         row.total
       ]);
-      const filenamePart = String(unit?.name || selectedDepartment)
+      const filenamePart = allUnitsView ? "tous-les-departements" : String(unit?.name || selectedDepartment)
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/gi, "-")
@@ -4291,6 +4353,14 @@
     $("departmentMapDP").addEventListener("change", event => {
       departmentMapDPFilter = event.target.value;
       selectedDepartment = "";
+      renderDepartmentMap();
+    });
+    $("showOverseasTerritories").addEventListener("change", event => {
+      showOverseasTerritories = event.target.checked;
+      if (!showOverseasTerritories && selectedDepartment) {
+        const selectedUnit = departmentMapUnitLookup.get(selectedDepartment);
+        if (selectedUnit && selectedUnit.inset !== "metropole") selectedDepartment = "";
+      }
       renderDepartmentMap();
     });
     document.querySelectorAll("#departmentMapLevelSwitch [data-map-level]").forEach(button => button.addEventListener("click", () => {

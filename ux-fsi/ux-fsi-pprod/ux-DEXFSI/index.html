@@ -65,11 +65,12 @@
       box-shadow: 0 8px 24px rgba(16,24,40,.04);
     }
     .hero-main { min-width: 0; flex: 1 1 540px; }
-    .hero .kpis { flex: 1 1 100%; width: 100%; margin: 4px 0 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .hero .kpis { flex: 1 1 100%; width: 100%; margin: 4px 0 0; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .kpi-scope { grid-column: 1 / -1; color: var(--muted); font-size: 10.5px; padding: 0 2px; line-height: 1.4; }
     .kpi.not-stock .value { font-size: clamp(20px, 1.8vw, 24px); }
     .kpi.non-programmed .value { color: #b54708; }
     .kpi.cancelled .value { color: var(--danger); }
+    .kpi.scheduled .value { color: #475467; }
     .kicker { margin-bottom: 5px; color: var(--brand); font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(21px, 2.4vw, 29px); line-height: 1.2; letter-spacing: -.025em; }
     .hero p { margin: 8px 0 0; max-width: 850px; color: var(--muted); font-size: 13px; }
@@ -114,7 +115,7 @@
     .chart-head-tools label { color: #475467; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
     .chart-head-tools select { min-width: 195px; min-height: 34px; padding: 5px 28px 5px 9px; border: 1px solid #cfd7e4; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 11.5px; }
     .card-body { padding: 16px 17px; }
-    .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
+    .kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px; }
     .kpi { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-muted); }
     .kpi .label { color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
     .kpi .value { display: block; margin-top: 5px; font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -252,14 +253,15 @@
         <button class="btn primary" id="syncBtn" type="button">↻ Synchroniser</button>
         <span class="sync-state" id="syncState" aria-live="polite">Connexion à Grist…</span>
       </div>
-      <section class="kpis" aria-label="Indicateurs calculés sur toute la période disponible dans les données">
+      <section class="kpis" aria-label="Indicateurs de stock sur toute la période des cycles suivis et compteurs de statuts hors stock">
         <article class="kpi stock"><div class="label">Stock à l'ouverture</div><strong class="value" id="kpiOpening">—</strong><div class="sub">Stock avant le premier jour de la période</div></article>
         <article class="kpi in"><div class="label">Entrées</div><strong class="value" id="kpiEntries">—</strong><div class="sub">Total des entrées sur toute la période</div></article>
         <article class="kpi out"><div class="label">Sorties</div><strong class="value" id="kpiExits">—</strong><div class="sub">Total des sorties sur toute la période</div></article>
         <article class="kpi net"><div class="label">Stock à la clôture</div><strong class="value" id="kpiClosing">—</strong><div class="sub" id="kpiClosingSub">Stock restant au dernier jour</div></article>
         <article class="kpi not-stock non-programmed"><div class="label">Non programmées</div><strong class="value" id="kpiNonProgrammed">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
+        <article class="kpi not-stock scheduled"><div class="label">Portabilités programmées</div><strong class="value" id="kpiScheduled">—</strong><div class="sub">Futures portabilités · hors stock et flux</div></article>
         <article class="kpi not-stock cancelled"><div class="label">Annulées</div><strong class="value" id="kpiCancelled">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
-        <div class="kpi-scope" id="kpiPeriodHint">Les quatre indicateurs de stock couvrent toute la période disponible dans les données FSI, indépendamment de la période affichée dans le graphique.</div>
+        <div class="kpi-scope" id="kpiPeriodHint">Les quatre indicateurs de stock couvrent toute la période des cycles effectivement suivis. Les portabilités programmées sont comptées séparément et restent hors stock et hors flux.</div>
       </section>
     </header>
 
@@ -391,7 +393,7 @@
           </div>
           <div class="method-item method-wide">
             <strong>Statuts hors stock et cartouches dédiés</strong>
-            <p>Les lignes dont le statut contient « Non programmée » ou « Annulée » sont comptées dans leurs cartouches dédiés à partir du dernier instantané FSI. Elles ne créent ni entrée, ni sortie, ni présence dans le stock. Elles ne sont pas considérées comme des anomalies de données.</p>
+            <p>Les lignes dont le statut contient « Non programmée », « Portabilité programmée » ou « Annulée » sont comptées dans leurs cartouches dédiés à partir du dernier instantané FSI. Les portabilités programmées correspondent à des opérations futures : leur réalisation peut produire une entrée dans le stock, une entrée et une sortie simultanées, ou un autre chemin opérationnel. Tant que le résultat réel n'est pas connu, elles ne génèrent ni entrée, ni sortie, ni présence dans le stock. Elles ne sont pas considérées comme des anomalies de données.</p>
           </div>
           <div class="method-item method-wide">
             <strong>Ventilation du stock par activité</strong>
@@ -691,14 +693,21 @@
     }
 
     /**
-     * Statuts hors périmètre du stock : ils restent visibles dans des KPI dédiés,
-     * mais ne génèrent ni entrée, ni sortie, ni anomalie de cycle.
-     * Le test tolère les variantes d'accents et les libellés complets/abrégés.
+     * Statuts hors périmètre du stock et des flux.
+     * - Non programmée et annulée : statuts terminaux/hors suivi.
+     * - Portabilité programmée : future opération dont la nature d'entrée/sortie
+     *   et la ventilation BT STORM / PLMN ne sont pas encore connues.
+     * Ces lignes restent visibles dans leurs KPI dédiés, mais ne créent aucun
+     * événement dans l'évolution du stock tant que leur réalisation n'est pas
+     * constatée par un statut de mise à jour en cours ou finalisé.
+     * Le test tolère les accents, la casse et les séparateurs variables.
      */
     function getOutOfStockStatusKind(statusValue) {
       const key = squash(statusValue);
       if (!key) return "";
+      // À tester avant « programmée » pour ne pas classifier « non programmée » à tort.
       if (key.includes("nonprogramme")) return "nonProgrammed";
+      if ((key.includes("portabilite") && key.includes("programmee")) || key === "programmee") return "scheduled";
       if (key.includes("annul")) return "cancelled";
       return "";
     }
@@ -724,6 +733,7 @@
         finalizedMatches: 0,
         fallbackExitDateUsed: 0,
         nonProgrammedRows: 0,
+        scheduledRows: 0,
         cancelledRows: 0
       };
 
@@ -731,6 +741,10 @@
         const outOfStockStatus = getOutOfStockStatusKind(row[COLS.status]);
         if (outOfStockStatus === "nonProgrammed") {
           quality.nonProgrammedRows++;
+          continue;
+        }
+        if (outOfStockStatus === "scheduled") {
+          quality.scheduledRows++;
           continue;
         }
         if (outOfStockStatus === "cancelled") {
@@ -1431,7 +1445,7 @@
         `Date de sortie : ${COLS.completionDate || COLS.fallbackCompletionDate || "non détectée"}`
       ];
       $("fieldInfo").textContent = details.join(" · ");
-      $("qualityHint").textContent = `${formatNumber(q.candidates || 0)} ligne(s) candidates · ${formatNumber(q.excludedNotInStockLifecycle || 0)} ligne(s) hors critères du cycle · ${formatNumber(q.nonProgrammedRows || 0)} non programmée(s) et ${formatNumber(q.cancelledRows || 0)} annulée(s) exclue(s) volontairement du stock · ${formatNumber((q.finalizedWithoutActivity || 0) + (q.finalizedWithUnrecognizedActivity || 0))} finalisée(s) sans activité connue (cas normal).`;
+      $("qualityHint").textContent = `${formatNumber(q.candidates || 0)} ligne(s) candidates · ${formatNumber(q.excludedNotInStockLifecycle || 0)} ligne(s) hors critères du cycle · ${formatNumber(q.nonProgrammedRows || 0)} non programmée(s), ${formatNumber(q.scheduledRows || 0)} portabilité(s) programmée(s) et ${formatNumber(q.cancelledRows || 0)} annulée(s) exclue(s) volontairement du stock et des flux · ${formatNumber((q.finalizedWithoutActivity || 0) + (q.finalizedWithUnrecognizedActivity || 0))} finalisée(s) sans activité connue (cas normal).`;
       const excludedPanelOpen = !$ ("excludedPanel").hidden;
       $("toggleExcludedBtn").disabled = EXCLUDED_ROWS.length === 0 && !excludedPanelOpen;
       $("exportExcludedBtn").disabled = EXCLUDED_ROWS.length === 0;
@@ -1553,7 +1567,7 @@
         await fetchGristRows();
         buildLifecycles(ROWS);
         renderQuality();
-        $("allPeriodBtn").disabled = !COLS.targetDate || !ROWS.some(row => parseDate(row[COLS.targetDate]));
+        $("allPeriodBtn").disabled = LIFECYCLES.length === 0;
         render();
         $("syncState").textContent = `Mis à jour · ${new Date().toLocaleTimeString("fr-FR")}`;
         toast(`Ligne ${rowId} modifiée dans ${CONFIG.tableId} et contrôles recalculés.`);
@@ -1566,25 +1580,22 @@
     }
 
     /**
-     * Détermine la période globale des KPI indépendamment des dates choisies
-     * pour le graphique. La période commence à la plus ancienne target_date_day
-     * valide des lignes FSI chargées et se termine aujourd'hui.
+     * Détermine la période globale des KPI de stock indépendamment des dates
+     * choisies pour le graphique. Elle commence à la plus ancienne entrée d'un
+     * cycle effectivement suivi (LIFECYCLES) et se termine aujourd'hui.
      *
-     * Important : dateStart/dateEnd ne sont volontairement jamais lus ici.
-     * Ils pilotent exclusivement le graphique et le tableau détaillé.
+     * Les lignes « Portabilité programmée », « Non programmée » et « Annulée »
+     * ne doivent ni créer d'événement de stock, ni définir les bornes temporelles
+     * du suivi. Elles restent comptabilisées dans leurs KPI dédiés à partir de ROWS.
+     * dateStart/dateEnd ne sont volontairement jamais lus ici.
      */
     function getKpiPeriod() {
-      if (!COLS.targetDate) return null;
-      const dates = ROWS
-        .map(row => parseDate(row[COLS.targetDate]))
-        .filter(Boolean);
+      const dates = LIFECYCLES.map(item => item.entryDate).filter(Boolean);
       if (!dates.length) return null;
 
       const startDate = dates.reduce((minimum, date) => date < minimum ? date : minimum, dates[0]);
       const endDate = new Date();
       endDate.setHours(0, 0, 0, 0);
-      // Si toutes les target_date_day sont futures, aucune période n'a encore
-      // commencé : les KPI de stock/flux restent à zéro jusqu'au premier jour.
       return { startDate, endDate, futureOnly: startDate > endDate };
     }
 
@@ -1627,17 +1638,22 @@
       $("kpiClosing").textContent = formatNumber(closing.total);
       $("kpiClosingSub").textContent = `Variation nette : ${netSign(entries - exits)}${formatNumber(Math.abs(entries - exits))}`;
 
+      // Les cartouches de statuts hors stock reflètent le dernier instantané Grist.
+      // Une portabilité programmée est un indicateur prospectif : elle n'entre pas
+      // dans les événements de stock tant que le statut n'a pas évolué.
       const nonProgrammed = ROWS.filter(row => getOutOfStockStatusKind(row[COLS.status]) === "nonProgrammed").length;
+      const scheduled = ROWS.filter(row => getOutOfStockStatusKind(row[COLS.status]) === "scheduled").length;
       const cancelled = ROWS.filter(row => getOutOfStockStatusKind(row[COLS.status]) === "cancelled").length;
       $("kpiNonProgrammed").textContent = formatNumber(nonProgrammed);
+      $("kpiScheduled").textContent = formatNumber(scheduled);
       $("kpiCancelled").textContent = formatNumber(cancelled);
 
       if (!hasPeriod) {
-        $("kpiPeriodHint").textContent = "Période globale indisponible : aucune target_date_day valide parmi les lignes FSI chargées.";
+        $("kpiPeriodHint").textContent = "Période de stock indisponible : aucun cycle suivi ne comporte de date d’entrée valide.";
       } else if (futureOnly) {
-        $("kpiPeriodHint").textContent = `Toutes les target_date_day disponibles sont futures (première date : ${formatDay(startDate)}). Les KPI sont affichés à zéro jusqu'au début de la période.`;
+        $("kpiPeriodHint").textContent = `Toutes les dates d’entrée des cycles suivis sont futures (première date : ${formatDay(startDate)}). Les KPI de stock et de flux sont affichés à zéro jusqu'au début de la période.`;
       } else {
-        $("kpiPeriodHint").textContent = `KPI fixes sur toute la période disponible des données FSI : ${formatDay(startDate)} au ${formatDay(endDate)}. Ils ne changent pas lorsque vous modifiez les dates du graphique, le pas de temps ou le mode BT STORM / PLMN / Total. Les cartouches Non programmées et Annulées comptent le dernier instantané Grist, hors stock.`;
+        $("kpiPeriodHint").textContent = `KPI de stock et de flux fixes sur toute la période des cycles suivis : ${formatDay(startDate)} au ${formatDay(endDate)}. Ils ne changent pas lorsque vous modifiez les dates du graphique, le pas de temps ou le mode BT STORM / PLMN / Total. Les cartouches Non programmées, Portabilités programmées et Annulées comptent le dernier instantané Grist, hors stock et hors flux.`;
       }
 
       // La composition du stock suit la clôture de la période globale (aujourd'hui),
@@ -1683,9 +1699,11 @@
     }
 
     function setWholePeriod() {
-      const dates = ROWS.map(row => COLS.targetDate ? parseDate(row[COLS.targetDate]) : null).filter(Boolean);
+      // La plage complète ne s'appuie que sur les cycles suivis. Les futures
+      // portabilités programmées et les statuts hors stock n'étendent pas le graphe.
+      const dates = LIFECYCLES.map(item => item.entryDate).filter(Boolean);
       if (!dates.length) {
-        toast("Impossible de déterminer la première date : aucune target_date_day valide dans les lignes FSI.");
+        toast("Aucun cycle de stock daté : les portabilités programmées, non programmées et annulées ne définissent pas la période du graphique.");
         return;
       }
       const oldest = new Date(Math.min(...dates.map(date => date.getTime())));
@@ -1729,7 +1747,7 @@
         buildLifecycles(ROWS);
         lastSync = new Date();
         renderQuality();
-        $("allPeriodBtn").disabled = !COLS.targetDate || !ROWS.some(row => parseDate(row[COLS.targetDate]));
+        $("allPeriodBtn").disabled = LIFECYCLES.length === 0;
         render();
         $("syncState").textContent = `Synchronisé · ${lastSync.toLocaleTimeString("fr-FR")}`;
         toast(`Synchronisation terminée · ${formatNumber(ROWS.length)} ligne(s) FSI · ${formatNumber(LIFECYCLES.length)} cycle(s) de stock reconstitué(s).`);
@@ -1748,7 +1766,7 @@
         $("syncState").textContent = "Échec de la synchronisation";
         $("chartScroll").innerHTML = `<div class="empty">${escapeHtml(error?.message || error)}</div>`;
         $("stockTable").querySelector("tbody").innerHTML = `<tr><td class="empty" colspan="11">${escapeHtml(error?.message || error)}</td></tr>`;
-        ["kpiOpening", "kpiEntries", "kpiExits", "kpiClosing", "kpiNonProgrammed", "kpiCancelled"].forEach(id => $(id).textContent = "—");
+        ["kpiOpening", "kpiEntries", "kpiExits", "kpiClosing", "kpiNonProgrammed", "kpiScheduled", "kpiCancelled"].forEach(id => $(id).textContent = "—");
         $("exportBtn").disabled = true;
         renderQuality();
         toast(`Synchronisation impossible : ${error?.message || error}`);
