@@ -25,6 +25,23 @@
     .hero > div:first-child { flex: 1 1 520px; min-width: 0; }
     .hero h1 { overflow-wrap: anywhere; }
     .hero p { overflow-wrap: anywhere; }
+    .interface-version {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 8px;
+      padding: 3px 8px;
+      border: 1px solid rgba(0, 0, 145, .18);
+      border-radius: 999px;
+      color: #000091;
+      background: rgba(255, 255, 255, .72);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    @media (max-width: 560px) { .interface-version { margin-left: 4px; font-size: 10px; } }
+
     .kicker { color: var(--brand); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
     .hero h1 { margin: 0; font-size: 21px; letter-spacing: -.03em; }
     .hero p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
@@ -519,7 +536,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes</div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">Version 2026.12.08</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -665,10 +682,10 @@
             <label>Direction de programme
               <select id="departmentMapDP"><option value="">Tous les FSI</option></select>
             </label>
-            <label class="department-overseas-toggle" style="min-width:auto;flex-direction:row;align-items:center;gap:7px;text-transform:none;letter-spacing:0">
-              <input id="showOverseasTerritories" type="checkbox" checked>
-              Afficher les territoires ultramarins
-            </label>
+            <div class="department-map-switch" id="departmentOverseasSwitch" role="group" aria-label="Affichage des territoires ultramarins">
+              <button type="button" data-overseas="true" aria-pressed="true">Afficher</button>
+              <button type="button" data-overseas="false" aria-pressed="false">Cacher</button>
+            </div>
             <button class="btn" id="departmentZoomIn" type="button" title="Zoom avant">＋</button>
             <button class="btn" id="departmentZoomOut" type="button" title="Zoom arrière">－</button>
             <button class="btn" id="departmentZoomIdf" type="button">Zoom Île-de-France</button>
@@ -3053,7 +3070,7 @@
         </linearGradient>
       </defs>
       <text x="28" y="22" class="dept-inset-title">France métropolitaine</text>
-      <text x="730" y="30" class="dept-inset-title">Départements et territoires ultramarins</text>`;
+      ${showOverseasTerritories ? '<text x="730" y="30" class="dept-inset-title">Départements et territoires ultramarins</text>' : ""}`;
 
       /** Ajoute une unité (département, région ou territoire) au SVG. */
       const drawUnit = unit => {
@@ -3103,10 +3120,11 @@
       }
 
       // L'échelle utilise le même axe arrondi que le gradient de la carte.
-      const scaleY = 72;
-      const scaleHeight = 345;
+      const scaleY = showOverseasTerritories ? 72 : 42;
+      const scaleHeight = showOverseasTerritories ? 345 : 375;
       const scaleX = 1060;
-      markup += `<text x="1052" y="30" class="dept-inset-title">${departmentDataMode === "orders" ? "SIM commandées" : "Nombre de portabilités"}</text>
+      const scaleTitleY = showOverseasTerritories ? 30 : 18;
+      markup += `<text x="1052" y="${scaleTitleY}" class="dept-inset-title">${departmentDataMode === "orders" ? "SIM commandées" : "Nombre de portabilités"}</text>
         <rect x="${scaleX}" y="${scaleY}" width="22" height="${scaleHeight}"
           rx="4" fill="url(#departmentCountGradient)" stroke="#667085"/>`;
 
@@ -4355,14 +4373,19 @@
       selectedDepartment = "";
       renderDepartmentMap();
     });
-    $("showOverseasTerritories").addEventListener("change", event => {
-      showOverseasTerritories = event.target.checked;
+    document.querySelectorAll("#departmentOverseasSwitch [data-overseas]").forEach(button => button.addEventListener("click", () => {
+      const nextVisibility = button.dataset.overseas === "true";
+      if (nextVisibility === showOverseasTerritories) return;
+      showOverseasTerritories = nextVisibility;
+      document.querySelectorAll("#departmentOverseasSwitch [data-overseas]").forEach(item =>
+        item.setAttribute("aria-pressed", String(item === button))
+      );
       if (!showOverseasTerritories && selectedDepartment) {
         const selectedUnit = departmentMapUnitLookup.get(selectedDepartment);
         if (selectedUnit && selectedUnit.inset !== "metropole") selectedDepartment = "";
       }
       renderDepartmentMap();
-    });
+    }));
     document.querySelectorAll("#departmentMapLevelSwitch [data-map-level]").forEach(button => button.addEventListener("click", () => {
       const nextLevel = button.dataset.mapLevel;
       if (nextLevel === departmentMapLevel) return;
