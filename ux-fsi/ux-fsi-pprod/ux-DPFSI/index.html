@@ -542,7 +542,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">V 26.12.09. 2</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">V 26.12.09. 3</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -561,14 +561,6 @@
     </nav>
 
     <div id="tab-synthese" role="tabpanel" aria-labelledby="tab-button-synthese">
-      <section class="card">
-        <div class="card-head">
-          <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG HD</button><button class="btn" id="exportDistSvg" type="button">SVG vectoriel</button></div>
-        </div>
-        <div class="card-body chart-wrap" id="dist"></div>
-      </section>
-
       <section class="card" id="dpSummaryCard">
         <div class="card-head">
           <div><h2>Synthèse par DP</h2><span class="hint" id="dpSummaryHint">Volumes calculés sur les lignes FSI = TRUE.</span></div>
@@ -577,6 +569,31 @@
         <div class="table-scroll dp-summary-scroll">
           <table id="dpSummaryTable" class="dp-summary-table" aria-label="Synthèse des volumes par DP"></table>
         </div>
+      </section>
+
+      <section class="toolbar" id="toolbarSynthese" aria-label="Filtres de la synthèse">
+        <label>Périmètre
+          <select id="perimeter"></select>
+        </label>
+        <label>Pas de temps
+          <select id="granularity">
+            <option value="day">Jour</option>
+            <option value="week" selected>Semaine</option>
+            <option value="month">Mois</option>
+          </select>
+        </label>
+        <label>Statut à cumuler
+          <select id="cumulativeStatus" class="status-filter"></select>
+        </label>
+        <button class="btn" id="resetSyntheseFilters" type="button">↺ Remise à zéro des filtres</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG HD</button><button class="btn" id="exportDistSvg" type="button">SVG vectoriel</button></div>
+        </div>
+        <div class="card-body chart-wrap" id="dist"></div>
       </section>
 
       <section class="card">
@@ -591,22 +608,10 @@
         <div class="card-body chart-wrap" id="chart"></div>
       </section>
 
-      <section class="toolbar" id="toolbarSynthese">
-        <label>Périmètre
-          <select id="perimeter"></select>
-        </label>
-        <label>Pas de temps
-          <select id="granularity">
-            <option value="day">Jour</option>
-            <option value="week" selected>Semaine</option>
-            <option value="month">Mois</option>
-          </select>
-        </label>
-        <label>Statut à cumuler
-          <select id="cumulativeStatus" class="status-filter"></select>
-        </label>
+      <section class="toolbar" id="toolbarDetails" aria-label="Détails des lignes et export">
+        <strong>Détails des lignes</strong>
         <button class="btn" id="toggleDetails" type="button">Afficher le détail des lignes</button>
-        <button class="btn" id="exportBtn" type="button">Exporter CSV</button>
+        <button class="btn" id="exportBtn" type="button">Exporter en CSV</button>
       </section>
 
       <section class="card hidden" id="detailsCard">
@@ -4207,6 +4212,21 @@
       }
       if (tab.dataset.tab === "commandes") renderOrdersBoard();
     }));
+    $("resetSyntheseFilters").addEventListener("click", () => {
+      perimeter = "";
+      cumulativeStatus = "rrfOk";
+      $("perimeter").value = "";
+      $("granularity").value = "week";
+      $("cumulativeStatus").value = "rrfOk";
+      chartSelection = null;
+      chartZoomStart = null;
+      chartZoomEnd = null;
+      detailDateIssueFilter = "";
+      detailDateIssueCutoffBucket = "";
+      detailFilters = Object.create(null);
+      render();
+      toast("Filtres de la synthèse réinitialisés.");
+    });
     $("perimeter").addEventListener("change", () => {
       perimeter = $("perimeter").value;
       if (!perimeter.startsWith("eo|") && cumulativeStatus === "allStatuses") cumulativeStatus = "rrfOk";
