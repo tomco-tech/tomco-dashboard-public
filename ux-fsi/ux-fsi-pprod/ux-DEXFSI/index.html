@@ -65,7 +65,7 @@
       box-shadow: 0 8px 24px rgba(16,24,40,.04);
     }
     .hero-main { min-width: 0; flex: 1 1 540px; }
-    .hero .kpis { flex: 1 1 100%; width: 100%; margin: 4px 0 0; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .hero .kpis { flex: 1 1 100%; width: 100%; margin: 4px 0 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .kpi-scope { grid-column: 1 / -1; color: var(--muted); font-size: 10.5px; padding: 0 2px; line-height: 1.4; }
     .kpi.not-stock .value { font-size: clamp(20px, 1.8vw, 24px); }
     .kpi.non-programmed .value { color: #b54708; }
@@ -100,6 +100,8 @@
     }
     .toolbar .field { flex: 0 1 190px; }
     .toolbar-actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .zoom-note { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 11.5px; }
+    .long-wait-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
     .card {
       overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line);
       border-radius: var(--radius); background: var(--surface);
@@ -115,7 +117,7 @@
     .chart-head-tools label { color: #475467; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
     .chart-head-tools select { min-width: 195px; min-height: 34px; padding: 5px 28px 5px 9px; border: 1px solid #cfd7e4; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 11.5px; }
     .card-body { padding: 16px 17px; }
-    .kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px; }
+    .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
     .kpi { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-muted); }
     .kpi .label { color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .055em; text-transform: uppercase; }
     .kpi .value { display: block; margin-top: 5px; font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -224,6 +226,7 @@
       .diagnostics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .method-grid { grid-template-columns: 1fr; }
       .toolbar .field { flex: 1 1 160px; }
+      .long-wait-head-actions { justify-content: flex-start; }
     }
     @media (max-width: 560px) {
       .shell { padding: 10px; }
@@ -253,8 +256,7 @@
         <button class="btn primary" id="syncBtn" type="button">↻ Synchroniser</button>
         <span class="sync-state" id="syncState" aria-live="polite">Connexion à Grist…</span>
       </div>
-      <section class="kpis" aria-label="Indicateurs de stock sur toute la période des cycles suivis et compteurs de statuts hors stock">
-        <article class="kpi stock"><div class="label">Stock à l'ouverture</div><strong class="value" id="kpiOpening">—</strong><div class="sub">Stock avant le premier jour de la période</div></article>
+      <section class="kpis" aria-label="Indicateurs de stock et compteurs de statuts hors stock sur toute la période">
         <article class="kpi in"><div class="label">Entrées</div><strong class="value" id="kpiEntries">—</strong><div class="sub">Total des entrées sur toute la période</div></article>
         <article class="kpi out"><div class="label">Sorties</div><strong class="value" id="kpiExits">—</strong><div class="sub">Total des sorties sur toute la période</div></article>
         <article class="kpi net"><div class="label">Stock à la clôture</div><strong class="value" id="kpiClosing">—</strong><div class="sub" id="kpiClosingSub">Stock restant au dernier jour</div></article>
@@ -265,7 +267,7 @@
       </section>
     </header>
 
-    <section class="toolbar" aria-label="Paramètres de la période d'analyse">
+    <section class="toolbar" aria-label="Paramètres du zoom du graphique">
       <div class="field">
         <label for="dateStart">Date de début</label>
         <input id="dateStart" type="date">
@@ -288,6 +290,7 @@
         <button class="btn" id="allPeriodBtn" type="button" disabled>Toute la période</button>
         <button class="btn" id="exportBtn" type="button" disabled>Exporter le tableau en CSV</button>
       </div>
+      <p class="zoom-note">Les dates ci-dessus servent uniquement à zoomer le graphique. Le détail par période, les exports et les KPI conservent toujours la totalité de l'historique disponible.</p>
     </section>
 
     <section class="stock-composition" aria-live="polite" aria-label="Composition du stock à la clôture">
@@ -324,8 +327,8 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>Détail par période</h2>
-        <div class="hint" id="tableHint">Stock et variations brutes par période.</div>
+        <h2>Détail par période · historique complet</h2>
+        <div class="hint" id="tableHint">Stock et variations brutes sur toute la période disponible.</div>
       </div>
       <div class="table-scroll">
         <table id="stockTable" aria-label="Stock de cartes SIM et flux par période">
@@ -352,7 +355,10 @@
     <section class="card" id="longWaitCard">
       <div class="card-head">
         <h2>Cartes SIM en attente de mise à jour depuis plus de 20 jours</h2>
-        <span class="hint">Seuil : plus de 20 jours calendaires depuis la date de portabilité</span>
+        <div class="long-wait-head-actions">
+          <span class="hint">Seuil : plus de 20 jours calendaires depuis la date de portabilité</span>
+          <button class="btn" id="longWaitExportBtn" type="button" disabled>Exporter le tableau en CSV</button>
+        </div>
       </div>
       <div class="card-body">
         <div class="long-wait-summary">
@@ -502,7 +508,9 @@
     let LIFECYCLES = [];
     let EXCLUDED_ROWS = [];
     let QUALITY = {};
-    let PERIOD_DATA = [];
+    let PERIOD_DATA = []; // Toutes les périodes de l'historique disponible (tableau + export).
+    let CHART_DATA = [];  // Sous-ensemble de PERIOD_DATA visible dans le zoom du graphique.
+    let LONG_WAIT_ROWS = []; // Même ensemble de lignes que le tableau des attentes > 20 jours.
     let lastSync = null;
     let gristApiPromise = null;
     let gristReady = false;
@@ -1381,6 +1389,8 @@
           && item.waitingDays > LONG_WAIT_THRESHOLD_DAYS)
         .sort((a, b) => b.waitingDays - a.waitingDays || a.entryDate - b.entryDate);
 
+      LONG_WAIT_ROWS = overdue;
+      $("longWaitExportBtn").disabled = overdue.length === 0;
       $("longWaitCount").textContent = `${formatNumber(overdue.length)} SIM ${overdue.length > 1 ? "concernées" : "concernée"}`;
       $("longWaitHint").textContent = overdue.length
         ? `Au ${formatDay(today)} · attente strictement supérieure à ${LONG_WAIT_THRESHOLD_DAYS} jours calendaires · classement du plus ancien au plus récent.`
@@ -1402,6 +1412,37 @@
           <td class="identifier">${escapeHtml(item.businessKey || "—")}</td>
           <td class="identifier">${escapeHtml(item.sim || "—")}</td>
         </tr>`).join("");
+    }
+
+    /** Exporte exactement les lignes actuellement affichées dans le tableau > 20 jours. */
+    function exportLongWaitCsv() {
+      if (!LONG_WAIT_ROWS.length) return toast("Aucune carte SIM en attente de plus de 20 jours à exporter.");
+      const headers = ["EO", "DP", "Date de portabilité", "Jours en attente", "Activité actuelle", "Référence", "MSISDN"];
+      const matrix = [headers, ...LONG_WAIT_ROWS.map(item => [
+        item.eo || "EO non renseignée",
+        item.dp || "DP non renseignée",
+        item.entryDate ? dayISO(item.entryDate) : "",
+        item.waitingDays,
+        item.activity || "Activité non renseignée",
+        item.businessKey || "",
+        item.sim || ""
+      ])];
+      const content = matrix.map(line => line.map(value => {
+        let text = String(value ?? "");
+        // Neutralise les formules CSV potentielles dans les champs venant de Grist.
+        if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      }).join(";")).join("\r\n");
+      const blob = new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "cartes-sim-attente-plus-20-jours.csv";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      toast(`${formatNumber(LONG_WAIT_ROWS.length)} ligne(s) du tableau des attentes exportée(s).`);
     }
 
     function renderQuality() {
@@ -1608,31 +1649,28 @@
       if (!period) {
         const emptyStock = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
         return {
-          opening: emptyStock, closing: emptyStock,
+          closing: emptyStock,
           entries: 0, exits: 0, startDate: null, endDate: null, hasPeriod: false
         };
       }
 
       const { startDate, endDate, futureOnly } = period;
-      let opening = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
       let closing = { storm: 0, plmn: 0, unclassified: 0, total: 0 };
       let entries = 0;
       let exits = 0;
 
       if (!futureOnly) {
-        opening = stockBefore(startDate);
         closing = stockBefore(addDays(endDate, 1));
         for (const item of LIFECYCLES) {
           if (item.entryDate >= startDate && item.entryDate <= endDate) entries++;
           if (item.exitDate && item.exitDate >= startDate && item.exitDate <= endDate) exits++;
         }
       }
-      return { opening, closing, entries, exits, startDate, endDate, hasPeriod: true, futureOnly };
+      return { closing, entries, exits, startDate, endDate, hasPeriod: true, futureOnly };
     }
 
     function updateKpis(summary) {
-      const { opening, closing, entries, exits, startDate, endDate, hasPeriod, futureOnly } = summary;
-      $("kpiOpening").textContent = formatNumber(opening.total);
+      const { closing, entries, exits, startDate, endDate, hasPeriod, futureOnly } = summary;
       $("kpiEntries").textContent = formatNumber(entries);
       $("kpiExits").textContent = formatNumber(exits);
       $("kpiClosing").textContent = formatNumber(closing.total);
@@ -1676,18 +1714,41 @@
     }
 
     function render() {
-      const { start, end } = getDateInputs();
+      // Les dates choisies par l'utilisateur sont un zoom visuel : l'agrégation
+      // des stocks et des flux est toujours calculée sur l'intégralité de la
+      // période disponible (première entrée valide -> aujourd'hui).
+      const zoom = getDateInputs();
       const granularity = $("granularity").value;
-      const buckets = aggregatePeriod(start, end, granularity);
-      renderChart(buckets);
-      renderTable(buckets);
-      // Les KPI sont fixes sur toute la période source ; seules les visualisations
-      // et le tableau suivent les dates start/end sélectionnées par l’utilisateur.
+      const wholePeriod = getKpiPeriod();
+
+      if (!wholePeriod || wholePeriod.futureOnly) {
+        PERIOD_DATA = [];
+        CHART_DATA = [];
+        renderChart(CHART_DATA);
+        renderTable(PERIOD_DATA);
+        updateKpis(summarizeWholePeriod());
+        renderLongWaitCards();
+        $("chartHint").textContent = "Aucun historique de stock écoulé n'est disponible.";
+        $("tableHint").textContent = "Aucune période complète à afficher.";
+        $("exportBtn").disabled = true;
+        return;
+      }
+
+      // Calcul complet avant zoom : les stocks d'ouverture/clôture de chaque
+      // bucket restent exacts même lorsque le graphique n'en montre qu'une partie.
+      const allBuckets = aggregatePeriod(wholePeriod.startDate, wholePeriod.endDate, granularity);
+      PERIOD_DATA = allBuckets;
+      CHART_DATA = allBuckets.filter(bucket => bucket.end >= zoom.start && bucket.start <= zoom.end);
+
+      renderChart(CHART_DATA);
+      renderTable(PERIOD_DATA);
       updateKpis(summarizeWholePeriod());
       renderLongWaitCards();
-      $("chartHint").textContent = `${formatDay(start)} au ${formatDay(end)} · ${buckets.length} période(s) · pas : ${granularity === "day" ? "journalier" : granularity === "week" ? "hebdomadaire" : "mensuel"}`;
-      $("tableHint").textContent = `${buckets.length} ligne(s) · stocks affichés par activité connue (BT STORM / PLMN) et total global · Entrées et Sorties sont des flux globaux · variation % = variation nette / stock d'ouverture (non calculable si stock initial nul).`;
-      $("exportBtn").disabled = buckets.length === 0;
+
+      const granularityLabel = granularity === "day" ? "journalier" : granularity === "week" ? "hebdomadaire" : "mensuel";
+      $("chartHint").textContent = `Zoom : ${formatDay(zoom.start)} au ${formatDay(zoom.end)} · ${CHART_DATA.length} période(s) visible(s) · pas : ${granularityLabel} · calcul sur l'historique complet`;
+      $("tableHint").textContent = `${PERIOD_DATA.length} période(s) affichée(s), de ${formatDay(wholePeriod.startDate)} au ${formatDay(wholePeriod.endDate)} · tableau et export sur l'historique complet, indépendamment du zoom.`;
+      $("exportBtn").disabled = PERIOD_DATA.length === 0;
     }
 
     function setDefaultDates() {
@@ -1757,6 +1818,8 @@
         LIFECYCLES = [];
         EXCLUDED_ROWS = [];
         PERIOD_DATA = [];
+        CHART_DATA = [];
+        LONG_WAIT_ROWS = [];
         QUALITY = {};
         $("allPeriodBtn").disabled = true;
         $("kpiStormStock").textContent = "—";
@@ -1766,7 +1829,7 @@
         $("syncState").textContent = "Échec de la synchronisation";
         $("chartScroll").innerHTML = `<div class="empty">${escapeHtml(error?.message || error)}</div>`;
         $("stockTable").querySelector("tbody").innerHTML = `<tr><td class="empty" colspan="11">${escapeHtml(error?.message || error)}</td></tr>`;
-        ["kpiOpening", "kpiEntries", "kpiExits", "kpiClosing", "kpiNonProgrammed", "kpiScheduled", "kpiCancelled"].forEach(id => $(id).textContent = "—");
+        ["kpiEntries", "kpiExits", "kpiClosing", "kpiNonProgrammed", "kpiScheduled", "kpiCancelled"].forEach(id => $(id).textContent = "—");
         $("exportBtn").disabled = true;
         renderQuality();
         toast(`Synchronisation impossible : ${error?.message || error}`);
@@ -1792,10 +1855,11 @@
     });
     $("stockDisplayMode").addEventListener("change", () => {
       try {
-        renderChart(PERIOD_DATA);
+        renderChart(CHART_DATA);
       } catch (error) { toast(error.message); }
     });
     $("exportBtn").addEventListener("click", exportTableCsv);
+    $("longWaitExportBtn").addEventListener("click", exportLongWaitCsv);
     $("allPeriodBtn").addEventListener("click", setWholePeriod);
     $("toggleExcludedBtn").addEventListener("click", () => {
       const panel = $("excludedPanel");

@@ -542,7 +542,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">Version 2026.12.08</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">V 26.12.09. 1</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -1177,6 +1177,22 @@
       return Number.isFinite(parsed) ? parsed : 0;
     }
 
+    /**
+     * Estime la date du dernier rafraîchissement amont attendu : chaque jour ouvré
+     * à 8h30. Avant cet horaire, on conserve le dernier jour ouvré précédent ;
+     * le week-end, la dernière date attendue est le vendredi.
+     */
+    function getLatestScheduledRefreshDate(now = new Date()) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = date.getDay();
+      if (day === 0) date.setDate(date.getDate() - 2); // dimanche -> vendredi
+      else if (day === 6) date.setDate(date.getDate() - 1); // samedi -> vendredi
+      else if (now.getHours() < 8 || (now.getHours() === 8 && now.getMinutes() < 30)) {
+        date.setDate(date.getDate() - (day === 1 ? 3 : 1)); // lundi -> vendredi précédent
+      }
+      return date;
+    }
+
     async function syncNow() {
       // Verrou explicite : évite deux fetchTable concurrents si un autre événement
       // déclenche la synchronisation pendant que le bouton est encore en cours.
@@ -1197,7 +1213,8 @@
         fillPerimeter();
         render();
         renderDepartmentMap();
-        $("syncState").textContent = `Synchronisé · ${lastSync.toLocaleTimeString("fr-FR")}`;
+        const cutoffDate = getLatestScheduledRefreshDate(lastSync);
+        $("syncState").textContent = `Synchronisé à ${lastSync.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · Données arrêtées au ${fmtDay(cutoffDate)} (MAJ les jours ouvrés à 8h30)`;
         toast(`Synchronisation terminée · ${rows.length} ligne(s) disponibles.`);
       } catch (error) {
         console.error("Synchronisation Grist impossible", error);
@@ -1314,6 +1331,8 @@
       const validated = ROWS.filter(isValidatedByEGPRow).length;
       const ok = ROWS.filter(isOkRow).length;
       const prog = ROWS.filter(isPlannedRow).length;
+      // Même définition que la métrique « Portabilités Effectuées » du graphique détaillé.
+      const effected = ROWS.filter(row => isOkRow(row) || isInProgressRow(row)).length;
       const inProgress = ROWS.filter(isInProgressRow).length;
       const ko = ROWS.filter(isCancelledKoRow).length;
       // Les autres statuts restent visibles : ils ne sont ni validés par l'EGP selon la règle métier,
@@ -1332,11 +1351,12 @@
         .join(" · ");
       const reconciliation = `${fmtCount(total)} = ${fmtCount(validated)} validées (EGP) + ${fmtCount(ko)} annulées / KO + ${fmtCount(other)} autres statuts`;
       $("kpis").innerHTML = `
-        <div class="kpi"><div class="label">Lignes</div><div class="value">${fmtCount(total)}</div></div>
+        <div class="kpi"><div class="label">Total des portabilités dans le SIG</div><div class="value">${fmtCount(total)}</div></div>
         <div class="kpi"><div class="label">Portabilités validées (EGP)</div><div class="value validated">${fmtCount(validated)}</div></div>
-        <div class="kpi"><div class="label">Réussies · Services RRF OK</div><div class="value ok">${fmtCount(ok)}</div></div>
+        <div class="kpi"><div class="label">Portabilités Effectuées (portabilité administrative)</div><div class="value ok">${fmtCount(effected)}</div></div>
+        <div class="kpi"><div class="label">Portabilités Réussies · Services RRF OK</div><div class="value ok">${fmtCount(ok)}</div></div>
         <div class="kpi"><div class="label">Mise à jour SIM en cours</div><div class="value progress">${fmtCount(inProgress)}</div></div>
-        <div class="kpi"><div class="label">Programmées</div><div class="value planned">${fmtCount(prog)}</div></div>
+        <div class="kpi"><div class="label">Portabilités programmées</div><div class="value planned">${fmtCount(prog)}</div></div>
         <div class="kpi"><div class="label">Annulées / KO</div><div class="value ko">${fmtCount(ko)}</div></div>
         <div class="kpi"><div class="label">Autres statuts</div><div class="value other">${fmtCount(other)}</div></div>
         <div class="kpi-reconciliation" title="Rapprochement exhaustif du nombre de lignes FSI affichées">Rapprochement : ${reconciliation}${otherDetails ? `<span class="kpi-reconciliation-detail">Statuts hors de ces deux catégories : ${otherDetails}</span>` : ""}</div>`;
@@ -3693,7 +3713,7 @@
         </colgroup>
         <thead>
           <tr><th rowspan="2">DP</th><th colspan="2">Logistique</th><th colspan="7">Portabilité</th></tr>
-          <tr><th>SIM Commandées</th><th>SIM livrées</th><th>Portabilités Validées (par l’EGP)</th><th>Portabilité Programmée</th><th>Portabilités Effectuées (portabilité administrative)</th><th>Services RRF NOK</th><th>NOK %</th><th>Services RRF OK</th><th>OK %</th></tr>
+          <tr><th>SIM Commandées</th><th>SIM livrées</th><th>Portabilités Validées (par l’EGP)</th><th>Portabilités Programmées</th><th>Portabilités Effectuées (portabilité administrative)</th><th>Services RRF NOK</th><th>NOK %</th><th>Services RRF OK</th><th>OK %</th></tr>
         </thead>
         <tbody>${rows.map(row => `<tr class="${row.total ? "total-row" : ""}"><td>${esc(row.dp)}</td>${cell(row.ordered)}${cell(row.delivered)}${cell(row.validated)}${cell(row.planned)}${cell(row.effected)}${cell(row.nok)}<td>${pct(row.nokPct)}</td>${cell(row.ok)}<td>${pct(row.okPct)}</td></tr>`).join("")}</tbody>`;
       enableDpSummaryColumnResize();
