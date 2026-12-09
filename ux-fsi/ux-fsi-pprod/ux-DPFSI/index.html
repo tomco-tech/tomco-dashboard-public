@@ -254,6 +254,10 @@
     .chart-x-label { fill:#344054; font-weight:700; }
     .detail-table { width:max-content; min-width:100%; table-layout:auto; font-size:12px; }
     .detail-table thead th { min-width:132px; }
+    #winTable thead th .table-sort-button { display:inline-flex; align-items:center; gap:6px; padding:2px 0; border:0; background:transparent; color:inherit; font:inherit; font-weight:inherit; letter-spacing:inherit; text-transform:inherit; cursor:pointer; }
+    #winTable thead th .table-sort-button:hover { color:var(--dp-gn, #000091); }
+    #winTable thead th .table-sort-button:focus-visible { outline:2px solid var(--dp-pn, #6A6AF5); outline-offset:3px; border-radius:3px; }
+    #winTable thead th .sort-indicator { color:var(--dp-gn, #000091); font-size:11px; }
     .detail-table thead tr.filter-row th { top:35px; z-index:3; padding:5px 6px; background:#f8f9fc; }
     .detail-filter { display:block; width:100%; min-width:112px; height:30px; padding:0 7px; border:1px solid #d0d5dd; border-radius:6px; font-size:11px; text-transform:none; letter-spacing:normal; background:#fff; }
     .status-filter { min-width:190px; }
@@ -412,6 +416,8 @@
     .department-map-toolbar .hint { color:var(--muted); font-size:11.5px; }
     .department-map-toolbar label { display:flex; flex-direction:column; gap:4px; min-width:170px; color:var(--muted); font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
     .department-map-toolbar select { min-width:170px; }
+    .department-map-overseas-control { display:inline-flex; align-items:center; gap:7px; }
+    .department-map-switch-label { color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; }
     .department-map-switch { display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--line); border-radius:10px; background:#f1f4fa; }
     .department-map-switch button { height:30px; padding:0 11px; border:0; border-radius:7px; background:transparent; color:#475467; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
     .department-map-switch button[aria-pressed="true"] { background:#fff; color:#000091; box-shadow:0 1px 3px rgba(16,24,40,.15); }
@@ -682,9 +688,12 @@
             <label>Direction de programme
               <select id="departmentMapDP"><option value="">Tous les FSI</option></select>
             </label>
-            <div class="department-map-switch" id="departmentOverseasSwitch" role="group" aria-label="Affichage des territoires ultramarins">
-              <button type="button" data-overseas="true" aria-pressed="true">Afficher</button>
-              <button type="button" data-overseas="false" aria-pressed="false">Cacher</button>
+            <div class="department-map-overseas-control">
+              <span class="department-map-switch-label">Territoires ultramarins</span>
+              <div class="department-map-switch" id="departmentOverseasSwitch" role="group" aria-label="Afficher ou cacher les territoires ultramarins">
+                <button type="button" data-overseas="true" aria-pressed="true">Afficher</button>
+                <button type="button" data-overseas="false" aria-pressed="false">Cacher</button>
+              </div>
             </div>
             <button class="btn" id="departmentZoomIn" type="button" title="Zoom avant">＋</button>
             <button class="btn" id="departmentZoomOut" type="button" title="Zoom arrière">－</button>
@@ -1135,9 +1144,10 @@
         department: findCol(["Département", "Departement", "departement", "department"]),
         eo: findCol(["cu_eo_name", "eo_name", "eo"]),
         orderDate: findCol(["date_cmde", "Date commande", "date commande"]),
+        updateDate: findCol(["Date MaJ", "date_maj", "Date MAJ", "date maj"]),
         logisticDate: findCol(["logistic_date_statut", "Date statut logistique"])
       };
-      const missing = [["FSI",cols.fsi],["DP",cols.dp],["nb_service_rrf",cols.quantity],["Statut commande",cols.status],["Département",cols.department],["date_cmde",cols.orderDate]].filter(([,col]) => !col).map(([name]) => name);
+      const missing = [["FSI",cols.fsi],["DP",cols.dp],["nb_service_rrf",cols.quantity],["Statut commande",cols.status],["Département",cols.department],["date_cmde",cols.orderDate],["Date MaJ",cols.updateDate]].filter(([,col]) => !col).map(([name]) => name);
       if (missing.length) throw new Error(`Colonnes manquantes dans « ${CONFIG.ordersTable} » : ${missing.join(", ")}.`);
       return raw.id.map((_, i) => Object.fromEntries(keys.map(key => [key, raw[key]?.[i]])))
         .filter(row => row[cols.fsi] === true && toFiniteNumber(row[cols.quantity]) > 0)
@@ -1153,6 +1163,7 @@
             quantity: toFiniteNumber(row[cols.quantity]), status,
             isRejected, isDelivered,
             orderDate: parseDate(row[cols.orderDate]),
+            updateDate: parseDate(row[cols.updateDate]),
             logisticDate: cols.logisticDate && row[cols.logisticDate] != null && row[cols.logisticDate] !== "" ? parseDate(row[cols.logisticDate]) : null,
             // Les deux dates restent distinctes : commande = date_cmde ; livraison = date logistic_date_statut si renseignée, sinon date_cmde.
             date: parseDate(row[cols.orderDate])
@@ -1226,6 +1237,8 @@
     let windowZoomStart = null;
     let windowZoomEnd = null;
     let windowTableCurrentRows = [];
+    // Tri du tableau journalier : date croissante par défaut, choix conservé lors des rendus.
+    let windowTableSort = { key: "date", direction: "asc" };
     let detailFilters = Object.create(null);
     let detailBaseRows = [];
     let detailColumnsCurrent = [];
@@ -1706,7 +1719,7 @@
       const maxTotal = Math.max(0, ...totals);
       const axis = niceAxis(maxTotal, 5);
       const axisMax = axis.max, tickStep = axis.step;
-      const W = Math.max(900, 110 + visibleBuckets.length * 52), H = 360;
+      const W = Math.max(900, 110 + visibleBuckets.length * 52), H = 720;
       const padL = 68, padR = 20, padB = 64, padT = 28;
       const slot = (W - padL - padR) / visibleBuckets.length;
       const barW = Math.min(34, slot * .68);
@@ -2137,7 +2150,7 @@
       const totals = chartPeriods.map((_, index) => series.reduce((sum, item) => sum + item.values[index], 0));
       const axis = niceAxis(Math.max(0, ...totals), 5);
       const max = axis.max, tickStep = axis.step;
-      const W = Math.max(1000, 150 + chartPeriods.length * 64), H = 310;
+      const W = Math.max(1000, 150 + chartPeriods.length * 64), H = 620;
       const padL = 60, padR = 18, padB = 48, padT = 20;
       const slot = (W - padL - padR) / Math.max(1, chartPeriods.length);
       const barW = Math.min(32, slot * .58);
@@ -2241,14 +2254,33 @@
         const [dateKey, dp, eo] = JSON.parse(key);
         const [year, month, day] = dateKey.split("-").map(Number);
         return { date:new Date(year,month-1,day), dp, eo, quantity };
-      }).sort((a,b) => a.date-b.date || a.dp.localeCompare(b.dp,"fr") || a.eo.localeCompare(b.eo,"fr"));
+      });
+      const sortValue = item => item[windowTableSort.key];
+      windowTableCurrentRows.sort((a, b) => {
+        const left = sortValue(a), right = sortValue(b);
+        let comparison;
+        if (windowTableSort.key === "date") comparison = left - right;
+        else if (windowTableSort.key === "quantity") comparison = left - right;
+        else comparison = String(left ?? "").localeCompare(String(right ?? ""), "fr", { numeric:true, sensitivity:"base" });
+        return comparison * (windowTableSort.direction === "asc" ? 1 : -1);
+      });
       const tableRows = windowTableCurrentRows;
       const tableStart = visibleTableDays[0]?.date || dayPeriods[0].date;
       const tableEnd = visibleTableDays.at(-1)?.date || dayPeriods.at(-1).date;
       $("winTableHint").textContent = `${tableRows.length} combinaison(s) journée / DP / EO · dates affichées : ${fmtDay(tableStart)} au ${fmtDay(tableEnd)}${selectedEO ? ` · EO ${selectedEO.eo}` : ""}`;
-      $("winTable").innerHTML = `<thead><tr><th>Journée</th><th>DP</th><th>EO</th><th class="num">Quantité de portas</th></tr></thead><tbody>${tableRows.length
+      const sortHeader = (key, label, numeric = false) => {
+        const active = windowTableSort.key === key;
+        const indicator = active ? (windowTableSort.direction === "asc" ? "↑" : "↓") : "↕";
+        return `<th${numeric ? ' class="num"' : ""} aria-sort="${active ? (windowTableSort.direction === "asc" ? "ascending" : "descending") : "none"}"><button type="button" class="table-sort-button" data-sort-key="${key}" aria-label="Trier par ${label}${active ? (windowTableSort.direction === "asc" ? ", ordre croissant" : ", ordre décroissant") : ""}">${label}<span class="sort-indicator" aria-hidden="true">${indicator}</span></button></th>`;
+      };
+      $("winTable").innerHTML = `<thead><tr>${sortHeader("date", "Journée")}${sortHeader("dp", "DP")}${sortHeader("eo", "EO")}${sortHeader("quantity", "Quantité de portas", true)}</tr></thead><tbody>${tableRows.length
         ? tableRows.map(item => `<tr><td><strong>${fmtDay(item.date)}</strong></td><td>${displayCellHtml({ [COLS.dp]:item.dp },COLS.dp)}</td><td>${esc(item.eo)}</td><td class="num"><strong>${item.quantity}</strong></td></tr>`).join("")
         : `<tr><td class="empty" colspan="4">Aucune portabilité dans cette fenêtre pour les filtres sélectionnés.</td></tr>`}</tbody>`;
+      $("winTable").querySelectorAll(".table-sort-button").forEach(button => button.addEventListener("click", () => {
+        const key = button.dataset.sortKey;
+        windowTableSort = { key, direction: windowTableSort.key === key && windowTableSort.direction === "asc" ? "desc" : "asc" };
+        renderWindow();
+      }));
     }
 
     function toggleEOSelection(key, series) {
@@ -3729,13 +3761,11 @@
       const visible = all.filter(order => {
         if (activeDp !== "all" && String(order.dp || "").trim() !== activeDp) return false;
         const statusKey = orderStatusColumn(order)?.key;
-        // Les commandes encore en cours (ni rejetées ni livrées) restent toujours visibles,
-        // quelle que soit leur date de commande. Le filtre temporel ne concerne que
-        // les commandes déjà rejetées ou livrées.
+        // Les commandes encore en cours (ni rejetées ni livrées) restent toujours visibles.
+        // Pour les commandes rejetées ou livrées, la période est calculée sur la colonne « Date MaJ ».
         if (statusKey !== "rejetee" && statusKey !== "livree") return true;
         if (!cutoff) return true;
-        const date = order.orderDate || order.date;
-        return date && date >= cutoff;
+        return order.updateDate && order.updateDate >= cutoff;
       });
       const now = new Date();
       const columns = ORDER_STATUS_COLUMNS.map(column => {
