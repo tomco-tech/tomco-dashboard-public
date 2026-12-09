@@ -486,6 +486,9 @@
         currentActivity: { aliases: ["current_activity", "current activity", "Current Activity", "Activité en cours", "Activite en cours"] },
         simNumber: { aliases: ["msisdn", "MSISDN"] },
         businessKey: { aliases: ["business_key", "Business Key"] },
+        // eo_id est la clé métier stable de l'entité : ne jamais regrouper les EO
+        // sur le seul libellé, qui peut varier pour un même identifiant.
+        eoId: { aliases: ["eo_id", "EO_ID", "EO ID", "entite_organisationnelle_id"] },
         eo: { aliases: ["cu_eo_name", "eo_name", "EO", "eo", "Entité organisationnelle", "Entite organisationnelle"] },
         dp: { aliases: ["DP", "dp", "Direction de programme", "Direction Programme"] },
         completionDate: { aliases: ["DATE MAJ SIM", "Date MAJ SIM", "date_maj_sim", "date_maj_sim_day"] },
@@ -500,11 +503,59 @@
       .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
     const squash = value => normalize(value).replace(/[^a-z0-9]+/g, "");
     const isStrictTrue = value => value === true;
+
+    /**
+     * Retourne l'identité stable de l'EO. eo_id est la seule clé de regroupement ;
+     * le nom n'est qu'un libellé utilisateur et ne doit jamais servir de clé.
+     * En l'absence d'ID, la ligne reste isolée (clé Grist) plutôt que fusionnée
+     * avec une autre EO portant accidentellement le même nom.
+     */
+    function getEOIdentity(row) {
+      const rawId = COLS.eoId ? row[COLS.eoId] : null;
+      const id = rawId == null || String(rawId).trim() === "" ? "" : String(rawId).trim();
+      const rawName = COLS.eo ? String(row[COLS.eo] ?? "").trim() : "";
+      const name = (id && EO_LABELS_BY_ID.get(id)) || rawName || "EO non renseignée";
+      const key = id ? `eo:${id}` : `row:${row.__gristId ?? "unknown"}`;
+      return { id, key, name };
+    }
+
+    /**
+     * Choisit un nom unique par eo_id. Le nom le plus fréquent est conservé ;
+     * en cas d'égalité, un tri stable (normalisé puis libellé brut) garantit que
+     * le même nom est affiché après chaque synchronisation, quel que soit l'ordre
+     * dans lequel Grist renvoie les lignes.
+     */
+    function rebuildEONameIndex(rows) {
+      const namesById = new Map();
+      for (const row of rows) {
+        const rawId = COLS.eoId ? row[COLS.eoId] : null;
+        const id = rawId == null || String(rawId).trim() === "" ? "" : String(rawId).trim();
+        const name = COLS.eo ? String(row[COLS.eo] ?? "").trim() : "";
+        if (!id || !name) continue;
+        if (!namesById.has(id)) namesById.set(id, new Map());
+        const counts = namesById.get(id);
+        counts.set(name, (counts.get(name) || 0) + 1);
+      }
+
+      const canonicalNames = new Map();
+      for (const [id, counts] of namesById) {
+        const ranked = [...counts.entries()].sort((a, b) =>
+          b[1] - a[1]
+          || normalize(a[0]).localeCompare(normalize(b[0]), "fr")
+          || a[0].localeCompare(b[0], "fr")
+        );
+        if (ranked.length) canonicalNames.set(id, ranked[0][0]);
+      }
+      EO_LABELS_BY_ID = canonicalNames;
+    }
+
     const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
     const LONG_WAIT_THRESHOLD_DAYS = 20;
 
     let COLS = {};
     let ROWS = [];
+    // Identifiant EO -> libellé d'affichage canonique (un seul nom par eo_id).
+    let EO_LABELS_BY_ID = new Map();
     let LIFECYCLES = [];
     let EXCLUDED_ROWS = [];
     let QUALITY = {};
@@ -682,6 +733,8 @@
       });
       // Règle héritée du modèle de suivi : seul le booléen natif TRUE est retenu.
       ROWS = allRows.filter(row => row[COLS.fsi] === true);
+      // Index construit sur le périmètre réellement exploité par l'interface.
+      rebuildEONameIndex(ROWS);
       return ROWS;
     }
 
@@ -835,13 +888,15 @@
           if (!reasons.length && targetDate && lifecycleCategory) {
             const sim = COLS.simNumber ? String(row[COLS.simNumber] ?? "").trim() : "";
             const businessKey = COLS.businessKey ? String(row[COLS.businessKey] ?? "").trim() : "";
-            const eo = COLS.eo ? String(row[COLS.eo] ?? "").trim() : "";
+            const eoIdentity = getEOIdentity(row);
             const dp = COLS.dp ? String(row[COLS.dp] ?? "").trim() : "";
             result.push({
               id: String(row.__gristId ?? businessKey ?? sim ?? result.length),
               sim: sim || "SIM non renseignée",
               businessKey,
-              eo,
+              eoId: eoIdentity.id,
+              eoKey: eoIdentity.key,
+              eo: eoIdentity.name,
               dp,
               entryDate: targetDate,
               exitDate,
@@ -1261,7 +1316,7 @@
       if (!items.length) return toast("Aucune ligne non prise en compte à exporter pour ces filtres.");
 
       const roleColumns = [
-        ["EO", COLS.eo], ["DP", COLS.dp], ["Statut détaillé", COLS.status],
+        ["Identifiant EO", COLS.eoId], ["EO", COLS.eo], ["DP", COLS.dp], ["Statut détaillé", COLS.status],
         ["État commande", COLS.orderState], ["Current activity", COLS.currentActivity],
         ["target_date_day", COLS.targetDate], ["Date MAJ SIM", COLS.completionDate],
         ["Date fin CMDE", COLS.fallbackCompletionDate], ["MSISDN", COLS.simNumber],
@@ -1272,7 +1327,9 @@
         ["ID Grist", ...roleColumns.map(([label]) => label), "Motif(s) du non-comptage"],
         ...items.map(item => [
           item.id,
-          ...roleColumns.map(([, column]) => item.row[column] ?? ""),
+          ...roleColumns.map(([label, column]) => label === "EO"
+            ? getEOIdentity(item.row).name
+            : item.row[column] ?? ""),
           item.reasons.join(" | ")
         ])
       ];
@@ -1370,9 +1427,12 @@
           || Boolean(activityCategory);
         const waitingDays = targetDate ? calendarDaysBetween(targetDate, today) : -1;
 
+        const eoIdentity = getEOIdentity(row);
         return {
           row,
-          eo: COLS.eo ? String(row[COLS.eo] ?? "").trim() : "",
+          eoId: eoIdentity.id,
+          eoKey: eoIdentity.key,
+          eo: eoIdentity.name,
           dp: COLS.dp ? String(row[COLS.dp] ?? "").trim() : "",
           entryDate: targetDate,
           waitingDays,
@@ -1403,7 +1463,7 @@
       }
 
       tbody.innerHTML = overdue.map(item => `
-        <tr title="Statut : ${escapeHtml(item.status || "non renseigné")}">
+        <tr title="EO ID : ${escapeHtml(item.eoId || "non renseigné")} · Statut : ${escapeHtml(item.status || "non renseigné")}">
           <td>${escapeHtml(item.eo || "EO non renseignée")}</td>
           <td><strong>${escapeHtml(item.dp || "DP non renseignée")}</strong></td>
           <td>${formatDay(item.entryDate)}</td>
@@ -1417,9 +1477,10 @@
     /** Exporte exactement les lignes actuellement affichées dans le tableau > 20 jours. */
     function exportLongWaitCsv() {
       if (!LONG_WAIT_ROWS.length) return toast("Aucune carte SIM en attente de plus de 20 jours à exporter.");
-      const headers = ["EO", "DP", "Date de portabilité", "Jours en attente", "Activité actuelle", "Référence", "MSISDN"];
+      const headers = ["EO", "Identifiant EO", "DP", "Date de portabilité", "Jours en attente", "Activité actuelle", "Référence", "MSISDN"];
       const matrix = [headers, ...LONG_WAIT_ROWS.map(item => [
         item.eo || "EO non renseignée",
+        item.eoId || "",
         item.dp || "DP non renseignée",
         item.entryDate ? dayISO(item.entryDate) : "",
         item.waitingDays,
@@ -1462,7 +1523,8 @@
 
       const warnings = [];
       if (!COLS.currentActivity) warnings.push("Colonne current_activity non détectée : impossible de distinguer les stocks Attente BT STORM et Attente PLMN.");
-      if (!COLS.eo) warnings.push("Colonne EO non détectée : la liste des attentes de plus de 20 jours affichera « EO non renseignée ». ");
+      if (!COLS.eo) warnings.push("Colonne de nom EO (cu_eo_name) non détectée : la liste des attentes de plus de 20 jours affichera « EO non renseignée ». ");
+      if (!COLS.eoId) warnings.push("Colonne eo_id non détectée : impossible d'identifier de façon fiable les EO. Les noms restent affichables mais ne sont jamais utilisés comme clés de regroupement.");
       if (!COLS.dp) warnings.push("Colonne DP non détectée : la liste des attentes de plus de 20 jours affichera « DP non renseignée ». ");
       if (!COLS.completionDate && !COLS.fallbackCompletionDate) warnings.push("Aucune colonne Date MAJ SIM / Date fin CMDE détectée : les sorties des lignes finalisées ne peuvent pas être datées.");
       if (q.anomalousActivity) warnings.push(`${formatNumber(q.anomalousActivity)} ligne(s) candidates portent une activité différente des deux activités attendues. Elles sont signalées comme anomales et exclues du stock.`);
@@ -1481,7 +1543,8 @@
         `target_date_day : ${COLS.targetDate || "introuvable"}`,
         `État commande : ${COLS.orderState || "introuvable"}`,
         `current_activity : ${COLS.currentActivity || "non détectée"}`,
-        `EO : ${COLS.eo || "non détectée"}`,
+        `Identifiant EO : ${COLS.eoId || "non détecté"}`,
+        `Nom EO : ${COLS.eo || "non détecté"}`,
         `DP : ${COLS.dp || "non détectée"}`,
         `Date de sortie : ${COLS.completionDate || COLS.fallbackCompletionDate || "non détectée"}`
       ];
@@ -1502,6 +1565,8 @@
         if (!query) return true;
         const row = item.row;
         const values = [item.businessKey, item.sim, item.reasons.join(" ")];
+        const eoIdentity = getEOIdentity(row);
+        values.push(eoIdentity.id, eoIdentity.name);
         for (const role of ["status", "orderState", "currentActivity", "targetDate", "completionDate", "fallbackCompletionDate"]) {
           if (COLS[role]) values.push(row[COLS[role]]);
         }

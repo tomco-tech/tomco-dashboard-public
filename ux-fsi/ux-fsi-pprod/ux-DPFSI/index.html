@@ -542,7 +542,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">V 26.12.09. 1</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">V 26.12.09. 2</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -778,6 +778,7 @@
      * ------------------------------------------------------------------
      * Organisation du script :
      *   1. Configuration, utilitaires et connexion Grist ;
+     *      les EO sont rapprochées par eo_id, avec un nom d'affichage canonique ;
      *   2. État de l'interface et règles de classification des statuts ;
      *   3. KPI, graphiques et tableau détaillé ;
      *   4. Suivi journalier ;
@@ -803,6 +804,7 @@
       inProgressStatus: "Portabilité OK Mise à jour SIM En cours",
       cols: {
         eo:     { candidates: ["cu_eo_name", "eo_name", "eo"] },
+        eoId:   { candidates: ["eo_id", "EO ID", "eo id"] },
         dp:     { candidates: ["DP", "dp"] },
         statut: { candidates: ["Statut détaillé", "Statut_detaille", "statut_detaille"] },
         fsi:    { candidates: ["FSI", "fsi"] },
@@ -1001,6 +1003,46 @@
       ALLCOLUMNS = keys.filter(k => k !== "id");
     }
     const val = (row, role) => COLS[role] ? row[COLS[role]] : "";
+    // Identité EO : eo_id est la clé métier ; le nom n'est utilisé qu'en repli
+    // lorsque l'identifiant est absent dans la source.
+    let EO_NAME_BY_ID = new Map();
+    function getEOId(row) {
+      const raw = row?.__eo_id ?? row?.eoId ?? val(row, "eoId");
+      return raw == null || String(raw).trim() === "" ? "" : String(raw).trim();
+    }
+    function rawEOName(row) {
+      const raw = row?.__eo ?? row?.eo ?? val(row, "eo");
+      return String(raw ?? "").trim();
+    }
+    function getEOName(row) {
+      const id = getEOId(row);
+      return (id && EO_NAME_BY_ID.get(id)) || rawEOName(row) || "EO non renseignée";
+    }
+    function eoSelectionKey(row) {
+      const id = getEOId(row);
+      return id ? `id:${id}` : `name:${norm(rawEOName(row) || "EO non renseignée")}`;
+    }
+    function buildEONameRegistry(rows, orders) {
+      const namesById = new Map();
+      const collectNames = sourceRows => sourceRows.forEach(row => {
+        const id = getEOId(row), name = rawEOName(row);
+        if (!id || !name) return;
+        if (!namesById.has(id)) namesById.set(id, new Map());
+        const counts = namesById.get(id);
+        counts.set(name, (counts.get(name) || 0) + 1);
+      });
+      // La table Porta_in est la référence pour le nom affiché ; Orders ne sert
+      // qu'en secours lorsqu'un eo_id n'existe pas dans cette table.
+      collectNames(rows);
+      const idsInMainTable = new Set(namesById.keys());
+      collectNames(orders.filter(order => !idsInMainTable.has(getEOId(order))));
+      EO_NAME_BY_ID = new Map([...namesById].map(([id, counts]) => {
+        // Le nom le plus fréquent est retenu ; en cas d'égalité, choix alphabétique stable.
+        const chosen = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr", {sensitivity:"base"}) || a[0].localeCompare(b[0]))[0]?.[0] || "";
+        return [id, chosen];
+      }));
+      orders.forEach(order => { order.eo = getEOName(order) === "EO non renseignée" ? "" : getEOName(order); });
+    }
     const isOkRow = r => squash(val(r, "statut")) === squash(CONFIG.okStatus);
     const isInProgressRow = r => squash(val(r, "statut")) === squash(CONFIG.inProgressStatus);
     const isPastRow = r => isOkRow(r) || isInProgressRow(r);
@@ -1115,6 +1157,9 @@
       if (!COLS.fsi) {
         throw new Error(`La colonne « FSI » est introuvable dans « ${CONFIG.gristTable} ». Colonnes reçues : ${keys.join(", ")}`);
       }
+      if (!COLS.eoId) {
+        throw new Error(`La colonne « eo_id » est introuvable dans « ${CONFIG.gristTable} ». Le regroupement fiable des EO nécessite cet identifiant. Colonnes reçues : ${keys.join(", ")}`);
+      }
 
       const allRows = raw.id.map((_, i) => Object.fromEntries(keys.map(key => [key, raw[key]?.[i]])));
       // Filtre de sécurité métier : seule la valeur booléenne native TRUE est conservée.
@@ -1142,7 +1187,7 @@
         fsi: findCol(["FSI"]), dp: findCol(["DP"]), quantity: findCol(["nb_service_rrf", "nb service rrf"]),
         status: findCol(["Statut commande", "statut_commande", "logistic_statut"]),
         department: findCol(["Département", "Departement", "departement", "department"]),
-        eo: findCol(["cu_eo_name", "eo_name", "eo"]),
+        eo: findCol(["cu_eo_name", "eo_name", "eo"]), eoId: findCol(["eo_id", "EO ID", "eo id"]),
         orderDate: findCol(["date_cmde", "Date commande", "date commande"]),
         updateDate: findCol(["Date MaJ", "date_maj", "Date MAJ", "date maj"]),
         logisticDate: findCol(["logistic_date_statut", "Date statut logistique"])
@@ -1160,6 +1205,7 @@
             dp: String(row[cols.dp] ?? "").trim() || "DP non renseignée",
             department: row[cols.department],
             eo: cols.eo ? String(row[cols.eo] ?? "").trim() : "",
+            eoId: cols.eoId ? String(row[cols.eoId] ?? "").trim() : "",
             quantity: toFiniteNumber(row[cols.quantity]), status,
             isRejected, isDelivered,
             orderDate: parseDate(row[cols.orderDate]),
@@ -1207,6 +1253,7 @@
         const [rows, orders] = await Promise.all([loadData(), loadOrdersData()]);
         ROWS = rows;
         ORDER_ROWS = orders;
+        buildEONameRegistry(ROWS, ORDER_ROWS);
         lastSync = new Date();
         chartSelection = null;
         selectedEO = null;
@@ -1271,6 +1318,7 @@
       if (!perimeter) return ROWS;
       const [role, ...rest] = perimeter.split("|");
       const v = rest.join("|");
+      if (role === "eo") return ROWS.filter(row => eoSelectionKey(row) === decodeURIComponent(v));
       return ROWS.filter(r => String(val(r, role)) === v);
     }
     function filteredRows() {
@@ -1292,10 +1340,16 @@
     /* ---------- Périmètre (toutes FSI / DP / EO) ---------- */
     function perimeterOptionsMarkup() {
       const dps = [...new Set(ROWS.map(r => String(val(r, "dp"))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
-      const eos = [...new Set(ROWS.map(r => String(val(r, "eo"))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+      const eosByKey = new Map();
+      ROWS.forEach(row => {
+        const key = eoSelectionKey(row);
+        if (!key || key === "name:eo non renseignee") return;
+        if (!eosByKey.has(key)) eosByKey.set(key, getEOName(row));
+      });
+      const eos = [...eosByKey].sort((a, b) => a[1].localeCompare(b[1], "fr", {numeric:true, sensitivity:"base"}) || a[0].localeCompare(b[0]));
       return `<option value="">Toutes les lignes</option>
         <optgroup label="Directions de programme (DP)">${dps.map(d => `<option value="dp|${esc(d)}" style="color:${dpColor(d)};font-weight:700">${esc(d)}</option>`).join("")}</optgroup>
-        <optgroup label="Entités organisationnelles (EO)">${eos.map(e => `<option value="eo|${esc(e)}">${esc(e)}</option>`).join("")}</optgroup>`;
+        <optgroup label="Entités organisationnelles (EO)">${eos.map(([key, name]) => `<option value="eo|${encodeURIComponent(key)}">${esc(name)}</option>`).join("")}</optgroup>`;
     }
 
     function fillPerimeter() {
@@ -1318,6 +1372,7 @@
       if (!selectedPerimeter) return rows;
       const [role, ...rest] = selectedPerimeter.split("|");
       const selectedValue = rest.join("|");
+      if (role === "eo") return rows.filter(row => eoSelectionKey(row) === decodeURIComponent(selectedValue));
       return rows.filter(row => String(val(row, role)) === selectedValue);
     }
 
@@ -1474,7 +1529,7 @@
       const [role, ...rest] = perimeter.split("|");
       const selected = rest.join("|");
       if (role === "dp") return ORDER_ROWS.filter(order => order.dp === selected);
-      if (role === "eo") return ORDER_ROWS.filter(order => norm(order.eo) === norm(selected));
+      if (role === "eo") return ORDER_ROWS.filter(order => eoSelectionKey(order) === decodeURIComponent(selected));
       return ORDER_ROWS;
     }
 
@@ -1638,7 +1693,8 @@
       const bySeries = new Map();
       scopedRows.forEach(row => {
         const dp = simMetricMode ? row.dp : String(val(row, "dp") || "Sans DP");
-        const eo = simMetricMode ? (row.eo || "EO non renseignée") : String(val(row, "eo") || "EO non renseignée");
+        const eo = simMetricMode ? (getEOName(row)) : getEOName(row);
+        const eoId = getEOId(row);
         let key, label, type, status = "";
         if (allStatusesMode) {
           status = detailedStatusLabel(row);
@@ -1646,13 +1702,13 @@
           label = status;
           type = "status";
         } else {
-          key = groupByEO ? eoIdentity(dp, eo) : dp;
+          key = groupByEO ? eoIdentity(dp, eo, eoId) : dp;
           label = groupByEO ? eo : dp;
           type = groupByEO ? "eo" : "dp";
         }
         // En mode « Toutes les portabilités », conserve aussi dans la légende
         // les statuts qui n'ont que des lignes sans date exploitable.
-        if (!bySeries.has(key)) bySeries.set(key, { key, label, dp, eo, status, counts: new Map(), type });
+        if (!bySeries.has(key)) bySeries.set(key, { key, label, dp, eo, eoId, status, counts: new Map(), type });
         const date = simMetricMode
           ? (cumulativeStatus === "simDelivered" ? (row.logisticDate || row.orderDate) : row.orderDate)
           : parseDate(val(row, "date"));
@@ -1822,7 +1878,7 @@
         if (!matching) return;
         const seriesValue = matching.type === "eo" ? matching.eo : matching.type === "status" ? matching.status : matching.dp;
         const nextLabel = matching.type === "status" ? matching.status : (groupByEO ? `${matching.eo} (${matching.dp})` : matching.dp);
-        const next = { bucket:element.dataset.bucket, seriesKey:matching.key, seriesType:matching.type, seriesValue, status:matching.status, statusKey:matching.type === "status" ? (squash(matching.status) || "empty") : "", dp:matching.dp, eo:matching.eo, label:nextLabel };
+        const next = { bucket:element.dataset.bucket, seriesKey:matching.key, seriesType:matching.type, seriesValue, status:matching.status, statusKey:matching.type === "status" ? (squash(matching.status) || "empty") : "", dp:matching.dp, eo:matching.eo, eoId:matching.eoId || "", label:nextLabel };
         chartSelection = chartSelection && chartSelection.bucket === next.bucket && chartSelection.seriesKey === next.seriesKey ? null : next;
         detailDateIssueFilter = ""; detailDateIssueCutoffBucket = "";
         render();
@@ -1832,7 +1888,7 @@
         if (!matching) return;
         const seriesValue = matching.type === "eo" ? matching.eo : matching.type === "status" ? matching.status : matching.dp;
         const nextLabel = matching.type === "status" ? matching.status : (groupByEO ? `${matching.eo} (${matching.dp})` : matching.dp);
-        const next = { bucket:null, seriesKey:matching.key, seriesType:matching.type, seriesValue, status:matching.status, statusKey:matching.type === "status" ? (squash(matching.status) || "empty") : "", dp:matching.dp, eo:matching.eo, label:nextLabel };
+        const next = { bucket:null, seriesKey:matching.key, seriesType:matching.type, seriesValue, status:matching.status, statusKey:matching.type === "status" ? (squash(matching.status) || "empty") : "", dp:matching.dp, eo:matching.eo, eoId:matching.eoId || "", label:nextLabel };
         chartSelection = chartSelection?.seriesKey === next.seriesKey && !chartSelection?.bucket ? null : next;
         detailDateIssueFilter = ""; detailDateIssueCutoffBucket = "";
         render();
@@ -1940,6 +1996,8 @@
       return "";
     }
     function displayCellValue(row, column) {
+      // Affiche un libellé EO canonique, même si les lignes sources ont des variantes de nom.
+      if (column === COLS.eo) return getEOName(row) === "EO non renseignée" ? "" : getEOName(row);
       const kind = dateColumnKind(column);
       if (kind) {
         const date = parseDateTime(row[column]);
@@ -1989,7 +2047,7 @@
         result = result.filter(row => {
           if (chartSelection.seriesType === "eo") {
             if (String(val(row,"dp") || "Sans DP") !== chartSelection.dp) return false;
-            if (String(val(row,"eo") || "EO non renseignée") !== chartSelection.eo) return false;
+            if (eoIdentity(chartSelection.dp, getEOName(row), getEOId(row)) !== chartSelection.seriesKey) return false;
           } else if (chartSelection.seriesType === "dp") {
             if (String(val(row,"dp") || "Sans DP") !== chartSelection.dp) return false;
           } else if (chartSelection.seriesType === "status") {
@@ -2119,8 +2177,9 @@
       }).sort((a, b) => a.date - b.date);
     }
 
-    function eoIdentity(dp, eo) {
-      return JSON.stringify([String(dp || "DP non renseignée"), String(eo || "EO non renseignée")]);
+    function eoIdentity(dp, eo, eoId = "") {
+      const identity = eoId ? `id:${String(eoId)}` : `name:${norm(eo || "EO non renseignée")}`;
+      return JSON.stringify([String(dp || "DP non renseignée"), identity]);
     }
 
     /** Construit le graphique J-7/J+14 et le tableau J-7/J+21 du suivi journalier. */
@@ -2155,9 +2214,10 @@
       const seriesMap = new Map();
       chartItems.forEach(item => {
         const dp = String(val(item.row, "dp") || "DP non renseignée");
-        const eo = String(val(item.row, "eo") || "EO non renseignée");
-        const key = eoIdentity(dp, eo);
-        if (!seriesMap.has(key)) seriesMap.set(key, { key, dp, eo, counts: new Map() });
+        const eo = getEOName(item.row);
+        const eoId = getEOId(item.row);
+        const key = eoIdentity(dp, eo, eoId);
+        if (!seriesMap.has(key)) seriesMap.set(key, { key, dp, eo, eoId, counts: new Map() });
         const series = seriesMap.get(key);
         const periodKey = bucketKey(item.date, winGranularity);
         series.counts.set(periodKey, (series.counts.get(periodKey) || 0) + 1);
@@ -2261,19 +2321,22 @@
         if (!visiblePeriodKeys.has(bucketKey(item.date, winGranularity))) return false;
         if (!selectedEO) return true;
         return String(val(item.row, "dp") || "DP non renseignée") === selectedEO.dp &&
-          String(val(item.row, "eo") || "EO non renseignée") === selectedEO.eo;
+          eoIdentity(selectedEO.dp, getEOName(item.row), getEOId(item.row)) === selectedEO.key;
       });
       const aggregate = new Map();
       tableItems.forEach(item => {
         const dp = String(val(item.row, "dp") || "DP non renseignée");
-        const eo = String(val(item.row, "eo") || "EO non renseignée");
-        const key = JSON.stringify([dayISO(item.date), dp, eo]);
-        aggregate.set(key, (aggregate.get(key) || 0) + 1);
+        const eo = getEOName(item.row);
+        const eoKey = eoSelectionKey(item.row);
+        const dateKey = dayISO(item.date);
+        const key = JSON.stringify([dateKey, dp, eoKey]);
+        const current = aggregate.get(key) || { dateKey, dp, eo, quantity:0 };
+        current.quantity += 1;
+        aggregate.set(key, current);
       });
-      windowTableCurrentRows = [...aggregate.entries()].map(([key, quantity]) => {
-        const [dateKey, dp, eo] = JSON.parse(key);
-        const [year, month, day] = dateKey.split("-").map(Number);
-        return { date:new Date(year,month-1,day), dp, eo, quantity };
+      windowTableCurrentRows = [...aggregate.values()].map(item => {
+        const [year, month, day] = item.dateKey.split("-").map(Number);
+        return { date:new Date(year,month-1,day), dp:item.dp, eo:item.eo, quantity:item.quantity };
       });
       const sortValue = item => item[windowTableSort.key];
       windowTableCurrentRows.sort((a, b) => {
@@ -2306,7 +2369,7 @@
     function toggleEOSelection(key, series) {
       const item = series.find(entry => entry.key === key);
       if (!item) return;
-      selectedEO = selectedEO?.key === key ? null : { key: item.key, dp: item.dp, eo: item.eo };
+      selectedEO = selectedEO?.key === key ? null : { key: item.key, dp: item.dp, eo: item.eo, eoId: item.eoId || "" };
       renderWindow();
     }
 
@@ -2787,7 +2850,7 @@
 
     function departmentOrderRowsAsMapRows() {
       return ORDER_ROWS.filter(order => !order.isRejected).map(order => {
-        const row = { __quantity: order.quantity, __delivered: order.isDelivered, __department: order.department, __dp: order.dp, __eo: order.eo, __status: order.isDelivered ? "SIM livrées" : "SIM Commandées" };
+        const row = { __quantity: order.quantity, __delivered: order.isDelivered, __department: order.department, __dp: order.dp, __eo: order.eo, __eo_id: order.eoId, __status: order.isDelivered ? "SIM livrées" : "SIM Commandées" };
         if (COLS.departement) row[COLS.departement] = order.department;
         if (COLS.dp) row[COLS.dp] = order.dp;
         if (COLS.eo) row[COLS.eo] = order.eo;
@@ -2868,10 +2931,10 @@
           unitStats.statusMap.set(status, (unitStats.statusMap.get(status) || 0) + quantity);
         }
 
-        const eo = String(departmentDataMode === "orders" ? row.__eo : val(row, "eo") || "").trim();
-        if (!eo) return;
+        const eo = getEOName(row);
+        if (eo === "EO non renseignée") return;
 
-        const eoKey = norm(eo);
+        const eoKey = eoSelectionKey(row);
         if (!unitStats.eoMap.has(eoKey)) {
           unitStats.eoMap.set(eoKey, {
             eo,
@@ -2933,7 +2996,7 @@
     function deployedUnitCount(rows, visibleKeys = null) {
       const deployedKeys = new Set();
       rows.forEach(row => {
-        if (!String(departmentDataMode === "orders" ? row.__eo : val(row, "eo") || "").trim()) return;
+        if (getEOName(row) === "EO non renseignée") return;
         const code = departmentCodeForValue(departmentDataMode === "orders" ? row.__department : val(row, "departement"));
         if (code) {
           const key = mapUnitKeyForDepartment(code);
