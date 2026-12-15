@@ -403,7 +403,7 @@
           </div>
           <div class="method-item method-wide">
             <strong>Ventilation du stock par activité</strong>
-            <p>La composition du stock encore en attente est déterminée à partir de <code>current_activity</code> : « CR9R-Telecharger et activer profil STORM reponse » correspond à BT STORM ; « PR1R-Remplacer PLMN du profil RRF d'une SIM » correspond à PLMN. La normalisation ignore la casse, les accents, les espaces et la ponctuation. Après finalisation, l'activité peut être vide : l'application ne reconstitue donc pas l'ancienne catégorie. Pour cette raison, les flux sont présentés globalement sous les libellés « Entrées » et « Sorties » ; toutes les sorties diminuent le stock total, sans attribution arbitraire à BT STORM ou PLMN.</p>
+            <p>La composition du stock encore en attente est déterminée à partir de <code>current_activity</code> : « CR9R-Telecharger et activer profil STORM reponse » correspond à BT STORM ; « PR1R-Remplacer PLMN du profil RRF d'une SIM » et « PR1S-Remplacer PLMN du profil RRF d'une SIM » correspondent à PLMN. La normalisation ignore la casse, les accents, les espaces et la ponctuation. Après finalisation, l'activité peut être vide : l'application ne reconstitue donc pas l'ancienne catégorie. Pour cette raison, les flux sont présentés globalement sous les libellés « Entrées » et « Sorties » ; toutes les sorties diminuent le stock total, sans attribution arbitraire à BT STORM ou PLMN.</p>
           </div>
         </div>
       </div>
@@ -449,6 +449,7 @@
           <datalist id="pendingActivitySuggestions">
             <option value="CR9R-Telecharger et activer profil STORM reponse"></option>
             <option value="PR1R-Remplacer PLMN du profil RRF d'une SIM"></option>
+            <option value="PR1S-Remplacer PLMN du profil RRF d'une SIM"></option>
           </datalist>
         </div>
         <p class="info" id="fieldInfo">La page attend la connexion au document Grist et à la table Porta_in.</p>
@@ -477,6 +478,11 @@
       pendingActivities: [
         "CR9R-Telecharger et activer profil STORM reponse",
         "PR1R-Remplacer PLMN du profil RRF d'une SIM"
+      ],
+      // Plusieurs codes d'activité désignent le même stock d'attente PLMN.
+      plmnActivityAliases: [
+        "PR1R-Remplacer PLMN du profil RRF d'une SIM",
+        "PR1S-Remplacer PLMN du profil RRF d'une SIM"
       ],
       columns: {
         fsi: { aliases: ["FSI", "fsi"] },
@@ -571,7 +577,9 @@
     const STATUS_FINAL_KEY = squash(CONFIG.statusFinalized);
     const ORDER_IN_PROGRESS_KEY = squash(CONFIG.inProgressOrderState);
     const ACTIVITY_STORM_KEY = squash(CONFIG.pendingActivities[0]);
-    const ACTIVITY_PLMN_KEY = squash(CONFIG.pendingActivities[1]);
+    // Les préfixes PR1R et PR1S correspondent tous deux à l'attente PLMN.
+    // La clé normalisée évite les écarts liés aux espaces, à la casse ou à la ponctuation.
+    const ACTIVITY_PLMN_KEYS = new Set(CONFIG.plmnActivityAliases.map(squash));
 
     /* =====================================================================
        UTILITAIRES DE DATE
@@ -749,7 +757,7 @@
     function getActivityCategory(activityValue) {
       const activityKey = squash(activityValue);
       if (activityKey === ACTIVITY_STORM_KEY) return "storm";
-      if (activityKey === ACTIVITY_PLMN_KEY) return "plmn";
+      if (ACTIVITY_PLMN_KEYS.has(activityKey)) return "plmn";
       return "";
     }
 
@@ -1098,7 +1106,7 @@
         ? "Vue Total : les stocks Attente BT STORM, Attente PLMN et le stock total sont visibles. Les barres Entrées et Sorties présentent les volumes globaux de chaque période."
         : mode === "storm"
           ? "Vue Attente BT STORM : la courbe représente le stock classé sur l'activité CR9R ; les barres Entrées et Sorties restent les volumes globaux de la période."
-          : "Vue Attente PLMN : la courbe représente le stock classé sur l'activité PR1R ; les barres Entrées et Sorties restent les volumes globaux de la période.";
+          : "Vue Attente PLMN : la courbe représente le stock classé sur les activités PR1R et PR1S ; les barres Entrées et Sorties restent les volumes globaux de la période.";
     }
 
     function renderChart(rows) {
