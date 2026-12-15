@@ -516,13 +516,16 @@
     .order-card { background:var(--surface); border:1px solid var(--line); border-left:5px solid #98a2b3; border-radius:9px; padding:11px; box-shadow:0 1px 2px #1018280d; }
     .order-card.warning { border-left-color:#f79009; background:#fffaeb; }
     .order-card.critical { border-left-color:#d92d20; background:#fef3f2; }
-    .order-card.rejected { border-left-color:#667085; }
+    .order-card.delivered { border-left-color:#12a150; background:#ecfdf3; }
+    .order-card.rejected { border-left-color:#d92d20; background:#fef3f2; }
     .order-card-eo { font-weight:800; font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
     .order-card-qty { font-size:21px; font-weight:800; margin:8px 0 3px; }
     .order-card-meta { color:var(--muted); font-size:11px; line-height:1.5; }
     .order-card-age { font-size:11px; font-weight:800; margin-top:7px; }
     .order-card.warning .order-card-age { color:#b54708; }
     .order-card.critical .order-card-age { color:#b42318; }
+    .order-card.delivered .order-card-age { color:#067647; }
+    .order-card.rejected .order-card-age { color:#b42318; }
     .orders-empty { color:var(--muted); text-align:center; font-size:12px; padding:20px 8px; }
     .orders-legend { display:flex; flex-wrap:wrap; gap:14px; padding:12px 4px 2px; color:var(--muted); font-size:11px; }
     .orders-legend span { display:inline-flex; align-items:center; gap:6px; }
@@ -542,7 +545,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.09. 4</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.15. 1</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -2921,7 +2924,9 @@
             unitStats.ok += quantity;
           }
         } else {
-          unitStats.statusMap.set(status, (unitStats.statusMap.get(status) || 0) + quantity);
+          STATUS_METRICS.forEach(metric => {
+            if (metric.test(row)) unitStats.statusMap.set(metric.label, (unitStats.statusMap.get(metric.label) || 0) + 1);
+          });
         }
 
         const eo = getEOName(row);
@@ -2955,7 +2960,11 @@
           eoStats.statuses.set("SIM Commandées", (eoStats.statuses.get("SIM Commandées") || 0) + quantity);
           if (row.__delivered) eoStats.statuses.set("SIM livrées", (eoStats.statuses.get("SIM livrées") || 0) + quantity);
         } else {
-          eoStats.statuses.set(status, (eoStats.statuses.get(status) || 0) + quantity);
+          // Reprend exactement les catégories métier de « Répartition par statut détaillé ».
+          // Certaines catégories se recouvrent volontairement, comme dans le graphique.
+          STATUS_METRICS.forEach(metric => {
+            if (metric.test(row)) eoStats.statuses.set(metric.label, (eoStats.statuses.get(metric.label) || 0) + 1);
+          });
         }
       });
 
@@ -3280,7 +3289,7 @@
         const allUnits = departmentMapUnits.filter(item => showOverseasTerritories || item.inset === "metropole");
         departmentTableStatuses = departmentDataMode === "orders"
           ? ["SIM Commandées", "SIM livrées"]
-          : [...new Set(departmentMapActiveRows.map(departmentStatusLabel))].sort((a, b) => a.localeCompare(b, "fr"));
+          : STATUS_METRICS.map(metric => metric.label);
         departmentTableRows = allUnits.flatMap(item => {
           const itemStats = departmentMapStats.get(item.key);
           if (!itemStats) return [];
@@ -3295,7 +3304,7 @@
           }));
           // Conserve aussi les unités sans EO : tous les départements restent visibles dans le tableau.
           return eoRows.length ? eoRows : [{
-            eo: "—", dps: new Set(), total: 0, ok: 0, statuses: new Map(),
+            eo: "—", dps: new Set(), total: 0, ok: 0, statuses: new Map(STATUS_METRICS.map(metric => [metric.label, 0])),
             departmentName: item.name, departmentCode: item.code, departmentLabel,
             unitTotal: itemStats.total, unitKey: item.key
           }];
@@ -3307,7 +3316,8 @@
         $("departmentTableHint").textContent =
           `${allUnits.length} ${departmentMapLevel === "department" ? "départements / territoires" : "régions / territoires"} affichés · ${departmentTableRows.length} lignes EO`
           + (departmentMapDPFilter ? ` · DP ${departmentMapDPFilter}` : " · Tous les FSI")
-          + ". Cliquez sur une unité de la carte pour isoler son détail.";
+          + (departmentDataMode === "orders" ? ". " : " · Catégories identiques à la répartition par statut détaillé ; certaines catégories se recouvrent. ")
+          + "Cliquez sur une unité de la carte pour isoler son détail.";
 
         const headers = [departmentMapLevel === "department" ? "Département / territoire" : "Région / territoire", "EO", "DP", ...departmentTableStatuses, "Total EO"];
         const headerHtml = headers.map(header => departmentTableStatuses.includes(header)
@@ -3349,7 +3359,7 @@
 
       departmentTableStatuses = departmentDataMode === "orders"
         ? ["SIM Commandées", "SIM livrées"]
-        : [...new Set(departmentMapActiveRows.map(departmentStatusLabel))].sort((a, b) => a.localeCompare(b, "fr"));
+        : STATUS_METRICS.map(metric => metric.label);
       departmentTableRows = [...stats.eoMap.values()].sort(
         (a, b) => b.total - a.total || a.eo.localeCompare(b.eo, "fr")
       );
@@ -3361,7 +3371,8 @@
       $("departmentTableHint").textContent =
         `${departmentTableRows.length} EO · ${formatDepartmentNumber(stats.total)} ${departmentDataMode === "orders" ? "SIM commandées" : "ligne(s)"} · `
         + `${formatDepartmentNumber(stats.ok)} ${departmentDataMode === "orders" ? "SIM livrées" : "Services RRF OK"}`
-        + (departmentMapDPFilter ? ` · DP ${departmentMapDPFilter}` : " · Tous les FSI");
+        + (departmentMapDPFilter ? ` · DP ${departmentMapDPFilter}` : " · Tous les FSI")
+        + (departmentDataMode === "orders" ? "." : " · Catégories identiques à la répartition par statut détaillé ; certaines catégories se recouvrent.");
 
       const headers = ["EO", "DP", ...departmentTableStatuses, "Total"];
       const totalsByStatus = Object.fromEntries(departmentTableStatuses.map(status => [status, 0]));
@@ -3851,7 +3862,11 @@
         const cards = items.map(order => {
           const statusDate = order.logisticDate || order.orderDate;
           const businessDays = countBusinessDaysSince(statusDate, now);
-          const severity = column.key === "rejetee" ? "rejected" : businessDays >= 5 ? "critical" : businessDays >= 3 ? "warning" : "";
+          // Les statuts terminaux ont leur propre code couleur ; l'ancienneté
+          // ne déclenche les alertes orange/rouge que pour les commandes actives.
+          const severity = column.key === "livree" ? "delivered"
+            : column.key === "rejetee" ? "rejected"
+            : businessDays >= 5 ? "critical" : businessDays >= 3 ? "warning" : "";
           const statusDateLabel = statusDate ? statusDate.toLocaleDateString("fr-FR") : "Date non renseignée";
           const ageLabel = statusDate ? `${businessDays} jour(s) ouvré(s) dans ce statut` : "Ancienneté du statut indisponible";
           return `<article class="order-card ${severity}">
