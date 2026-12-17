@@ -539,13 +539,141 @@
     @media(max-width:900px){.orders-export-controls{justify-content:flex-start;width:100%}}
 
     #copyOrdersPowerPoint{white-space:nowrap}
+
+    /* ---------- Passe de robustesse responsive sur tous les tableaux ----------
+       Chaque tableau reste contenu dans son panneau. Si les colonnes ne peuvent
+       pas tenir sans devenir illisibles, le défilement horizontal se fait dans
+       le conteneur du tableau (et jamais sur toute la page).
+    */
+    .card,
+    .card-body,
+    .table-scroll,
+    .dp-summary-scroll,
+    .department-table-scroll {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .table-scroll,
+    .dp-summary-scroll,
+    .department-table-scroll {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-gutter: stable;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table-scroll > table,
+    .department-table-scroll > table {
+      margin: 0;
+      max-width: none;
+    }
+    table {
+      max-width: none;
+    }
+    thead th {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      line-height: 1.3;
+    }
+    tbody td,
+    tfoot td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      vertical-align: middle;
+    }
+    td.num,
+    th.num,
+    .department-status-cell {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+    .detail-table {
+      width: max-content;
+      min-width: 100%;
+      max-width: none;
+    }
+    .detail-table thead th,
+    .detail-table tbody td {
+      min-width: 112px;
+    }
+    .detail-table thead th {
+      padding-right: 18px;
+    }
+    .detail-filter,
+    .status-filter {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .dp-summary-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+    .dp-summary-table {
+      width: max-content;
+      min-width: 1320px;
+      max-width: none;
+      table-layout: fixed;
+    }
+    .dp-summary-table th,
+    .dp-summary-table td {
+      overflow-wrap: anywhere;
+    }
+    .department-table-scroll {
+      width: 100%;
+      max-height: min(60vh, 720px);
+    }
+    #departmentTable {
+      width: max-content;
+      min-width: 100%;
+      max-width: none;
+      table-layout: fixed;
+    }
+    #departmentTable th,
+    #departmentTable td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      vertical-align: middle;
+    }
+    #departmentTable .department-status-header {
+      min-width: 118px;
+      line-height: 1.3;
+    }
+    #departmentTable .department-status-cell {
+      min-width: 74px;
+      white-space: nowrap;
+      text-align: right;
+    }
+    #departmentTable .department-dp-list {
+      min-width: 88px;
+    }
+    @media (max-width: 760px) {
+      .table-scroll,
+      .department-table-scroll {
+        max-width: 100%;
+      }
+      .detail-table thead th,
+      .detail-table tbody td {
+        min-width: 104px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      #departmentTable { font-size: 11px; }
+      #departmentTable .department-status-header { min-width: 104px; }
+      .dp-summary-table { min-width: 1290px; }
+    }
+
 </style>
 </head>
 <body>
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.15. 1</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.17. 2</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -574,6 +702,16 @@
         </div>
       </section>
 
+
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG HD</button></div>
+        </div>
+        <div class="card-body chart-wrap" id="dist"></div>
+      </section>
+
       <section class="toolbar" id="toolbarSynthese" aria-label="Filtres de la synthèse">
         <label>Périmètre
           <select id="perimeter"></select>
@@ -588,15 +726,7 @@
         <label>Statut à cumuler
           <select id="cumulativeStatus" class="status-filter"></select>
         </label>
-        <button class="btn" id="resetSyntheseFilters" type="button">↺ Remise à zéro des filtres</button>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG HD</button><button class="btn" id="exportDistSvg" type="button">SVG vectoriel</button></div>
-        </div>
-        <div class="card-body chart-wrap" id="dist"></div>
+        <button class="btn primary" id="resetSyntheseFilters" type="button">Réinitialiser</button>
       </section>
 
       <section class="card">
@@ -606,7 +736,7 @@
             <span class="chart-subtitle" id="chartSubtitle">Somme cumulative · Services RRF OK · par DP</span>
             <span class="hint" id="chartHint"></span>
           </div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="chartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportChartPng" type="button">Exporter en PNG HD</button><button class="btn" id="exportChartSvg" type="button">SVG vectoriel</button></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="chartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportChartPng" type="button">Exporter en PNG HD</button></div>
         </div>
         <div class="card-body chart-wrap" id="chart"></div>
       </section>
@@ -638,13 +768,13 @@
           <select id="winPerimeter"></select>
         </label>
         <label>Pas de temps
-          <select id="winGranularity"><option value="day">Jour</option><option value="week" selected>Semaine</option><option value="month">Mois</option></select>
+          <select id="winGranularity"><option value="day" selected>Jour</option><option value="week">Semaine</option><option value="month">Mois</option></select>
         </label>
         <label>Catégorie
           <select id="winCat">
             <option value="">Passées + à venir</option>
             <option value="past">Passées (Portabilité OK…)</option>
-            <option value="planned">À venir (Portabilité programmée)</option>
+            <option value="planned" selected>À venir (Portabilité programmée)</option>
           </select>
         </label>
         <label>Recherche
@@ -655,7 +785,7 @@
       <section class="card">
         <div class="card-head">
           <div><h2>Portabilités prévues sur les prochaines semaines</h2><span class="hint" id="winChartHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="winChartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportWinChartPng" type="button">Exporter en PNG HD</button><button class="btn" id="exportWinChartSvg" type="button">SVG vectoriel</button></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="winChartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportWinChartPng" type="button">Exporter en PNG HD</button></div>
         </div>
         <div class="card-body chart-wrap" id="winChart"></div>
       </section>
@@ -680,7 +810,7 @@
           </div>
           <div class="chart-card-actions">
             <label class="export-ratio-label">Format <select id="departmentMapExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label>
-            <button class="btn" id="exportDepartmentMapPng" type="button">Exporter la carte en PNG HD</button><button class="btn" id="exportDepartmentMapSvg" type="button">SVG vectoriel</button>
+            <button class="btn" id="exportDepartmentMapPng" type="button">Exporter la carte en PNG HD</button>
           </div>
         </div>
         <div class="card-body">
@@ -706,7 +836,7 @@
             <button class="btn" id="departmentZoomIn" type="button" title="Zoom avant">＋</button>
             <button class="btn" id="departmentZoomOut" type="button" title="Zoom arrière">－</button>
             <button class="btn" id="departmentZoomIdf" type="button">Zoom Île-de-France</button>
-            <button class="btn" id="departmentZoomReset" type="button">Réinitialiser</button>
+            <button class="btn primary" id="departmentZoomReset" type="button">Réinitialiser</button>
             <span class="hint">Survolez pour afficher le détail. Cliquez pour sélectionner. Faites glisser la carte pour vous déplacer.</span>
           </div>
           <div class="department-progress" id="departmentProgress" aria-live="polite"></div>
@@ -1531,7 +1661,7 @@
 
     /** Rend les catégories métier empilées par DP ; elles peuvent se recouper selon leur définition. */
     function renderDist(rows) {
-      const scopedOrders = ordersInCurrentPerimeter();
+      const scopedOrders = ORDER_ROWS; // Répartition globale : indépendante du filtre Périmètre.
       const dps = [...new Set([...rows.map(row => String(val(row, "dp") || "DP non renseignée")), ...scopedOrders.map(order => order.dp)])].sort((a,b) => a.localeCompare(b,"fr"));
       const metrics = [{ key:"simOrdered", label:"SIM Commandées", lines:["SIM", "Commandées"], order:true }, { key:"simDelivered", label:"SIM livrées", lines:["SIM", "livrées"], order:true }, ...STATUS_METRICS];
       const counts = new Map(metrics.map(metric => [metric.key, new Map(dps.map(dp => [dp, 0]))]));
@@ -1551,7 +1681,7 @@
       const reconciliationBucket = detailDateIssueFilter ? detailDateIssueCutoffBucket : (chartSelection?.bucket || chartZoomEnd);
       const distReconciliation = metricDateReconciliation(rows, activeMetric, reconciliationBucket, $("granularity").value);
       const issueCount = distReconciliation.undatedRows.length + distReconciliation.afterCutoffRows.length;
-      $("distHint").textContent = `${rows.length.toLocaleString("fr-FR")} portabilité(s) dans le périmètre · volumes SIM issus de Orders · FSI = TRUE`;
+      $("distHint").textContent = `${rows.length.toLocaleString("fr-FR")} portabilité(s) · toutes les lignes FSI = TRUE · volumes SIM issus de Orders`;
       if (!rows.length && !ORDER_ROWS.length) { $("dist").innerHTML = `<div class="empty">Aucune donnée à afficher.</div>`; return; }
       const W = 1120, H = 430, padL = 76, padR = 28, padT = 38, padB = 112;
       const plotH = H-padT-padB, plotW = W-padL-padR, baseY = padT+plotH;
@@ -1849,7 +1979,7 @@
           ${chartModeSwitchMarkup()}
           <label>Zoom · Du<select id="chartZoomStart">${optionMarkup}</select></label>
           <label>Au<select id="chartZoomEnd">${optionMarkup}</select></label>
-          <button type="button" class="btn" id="resetChartZoom">Réinitialiser le zoom</button>
+          <button type="button" class="btn primary" id="resetChartZoom">Réinitialiser</button>
           <span class="chart-zoom-note">${visibleBuckets.length} période(s) affichée(s) sur ${buckets.length}</span>
         </div>
         <div class="chart-frame chart-frame--pilotage"><div class="chart-scroll">${svg}</div></div>
@@ -2191,12 +2321,19 @@
         return { row, date, cat: isPlannedRow(row) ? "planned" : "past" };
       });
 
-      // Graphique : du jour -7 au jour +14 inclus, avec regroupement jour/semaine/mois.
-      const dayPeriods = dayRange(-7, 14);
+      // En catégorie « À venir », le graphique couvre toutes les dates programmées
+      // futures disponibles (y compris les mois suivants, par exemple janvier).
+      // Les autres catégories conservent la fenêtre glissante J-7 / J+14.
+      const today = startOfToday();
+      const sourceItems = cat === "planned"
+        ? ROWS.filter(row => isPlannedRow(row) && parseDate(val(row, "date")) >= today)
+            .map(row => ({ row, date: parseDate(val(row, "date")), cat: "planned" }))
+        : rowsInDateRange(-7, 14);
+      const chartItems = applyWindowPerimeter(sourceItems).filter(passesCommonFilters);
       const periodMap = new Map();
-      dayPeriods.forEach(day => {
-        const key = bucketKey(day.date, winGranularity);
-        if (!periodMap.has(key)) periodMap.set(key, { key, date: day.date });
+      chartItems.forEach(item => {
+        const key = bucketKey(item.date, winGranularity);
+        if (!periodMap.has(key) || item.date < periodMap.get(key).date) periodMap.set(key, { key, date: item.date });
       });
       const allChartPeriods = [...periodMap.values()].sort((a,b) => a.key.localeCompare(b.key));
       if (!allChartPeriods.some(period => period.key === windowZoomStart)) windowZoomStart = allChartPeriods[0]?.key || null;
@@ -2206,7 +2343,6 @@
       if (zoomStartIndex < 0) zoomStartIndex = 0;
       if (zoomEndIndex < zoomStartIndex) zoomEndIndex = zoomStartIndex;
       const chartPeriods = allChartPeriods.slice(zoomStartIndex, zoomEndIndex + 1);
-      const chartItems = applyWindowPerimeter(rowsInDateRange(-7, 14).filter(passesCommonFilters));
       const seriesMap = new Map();
       chartItems.forEach(item => {
         const dp = String(val(item.row, "dp") || "DP non renseignée");
@@ -2219,6 +2355,15 @@
         series.counts.set(periodKey, (series.counts.get(periodKey) || 0) + 1);
       });
       const series = [...seriesMap.values()].sort((a, b) => a.dp.localeCompare(b.dp, "fr") || a.eo.localeCompare(b.eo, "fr"));
+      if (!chartPeriods.length || !series.length) {
+        windowZoomStart = null; windowZoomEnd = null; selectedEO = null;
+        $("winChart").innerHTML = `<div class="empty">Aucune portabilité ne correspond à cette catégorie et à ces filtres.</div>`;
+        $("winChartHint").textContent = `0 porta(s) · ${cat === "planned" ? "aucune portabilité à venir" : "aucune donnée"}`;
+        $("winTable").innerHTML = `<thead><tr><th>Journée</th><th>DP</th><th>EO</th><th>Quantité de portas</th></tr></thead><tbody><tr><td class="empty" colspan="4">Aucune portabilité à afficher.</td></tr></tbody>`;
+        $("winTableHint").textContent = "0 combinaison";
+        windowTableCurrentRows = [];
+        return;
+      }
       if (selectedEO && !series.some(item => item.key === selectedEO.key)) selectedEO = null;
       const dps = [...new Set(series.map(item => item.dp))].sort((a, b) => a.localeCompare(b, "fr"));
       const dpColors = makeColorMap(dps);
@@ -2226,7 +2371,7 @@
       const totals = chartPeriods.map((_, index) => series.reduce((sum, item) => sum + item.values[index], 0));
       const axis = niceAxis(Math.max(0, ...totals), 5);
       const max = axis.max, tickStep = axis.step;
-      const W = Math.max(1000, 150 + chartPeriods.length * 64), H = 620;
+      const W = Math.max(1000, 150 + chartPeriods.length * 64), H = 720;
       const padL = 60, padR = 18, padB = 48, padT = 20;
       const slot = (W - padL - padR) / Math.max(1, chartPeriods.length);
       const barW = Math.min(32, slot * .58);
@@ -2279,7 +2424,7 @@
       $("winChart").innerHTML = `<div class="chart-toolbar">
           <label>Zoom · Du<select id="windowZoomStart">${windowZoomOptions}</select></label>
           <label>Au<select id="windowZoomEnd">${windowZoomOptions}</select></label>
-          <button type="button" class="btn" id="resetWindowZoom">Réinitialiser le zoom</button>
+          <button type="button" class="btn primary" id="resetWindowZoom">Réinitialiser</button>
           <span class="chart-zoom-note">${chartPeriods.length} période(s) affichée(s) sur ${allChartPeriods.length}</span>
         </div><div class="chart-frame chart-frame--daily"><div class="chart-scroll">${svg}</div></div><div class="legend chart-legend">${legend || "Aucune EO à afficher"}</div><div class="selection-line"><span>${selectedText}</span>${clearButton}</div><div class="chart-tooltip" aria-hidden="true"></div>`;
       observeChartDataLabels("winChart");
@@ -2300,7 +2445,9 @@
         windowZoomEnd = allChartPeriods.at(-1)?.key || null;
         renderWindow();
       });
-      $("winChartHint").textContent = `${chartItems.length} porta(s) · du ${fmtDay(dayPeriods[0].date)} au ${fmtDay(dayPeriods[dayPeriods.length-1].date)} · ${winGranularity === "day" ? "par jour" : winGranularity === "week" ? "par semaine" : "par mois"} · couleur commune par DP`;
+      const chartStartDate = chartItems.length ? chartItems.reduce((min,item) => item.date < min ? item.date : min, chartItems[0].date) : null;
+      const chartEndDate = chartItems.length ? chartItems.reduce((max,item) => item.date > max ? item.date : max, chartItems[0].date) : null;
+      $("winChartHint").textContent = `${chartItems.length} porta(s)${chartStartDate && chartEndDate ? ` · du ${fmtDay(chartStartDate)} au ${fmtDay(chartEndDate)}` : " · aucune date correspondant à la catégorie"} · ${winGranularity === "day" ? "par jour" : winGranularity === "week" ? "par semaine" : "par mois"} · couleur commune par DP`;
       $("winChart").querySelectorAll(".chart-segment[data-eo-key]").forEach(element => element.addEventListener("click", () => toggleEOSelection(element.dataset.eoKey, series)));
       const clearSelection = $("clearEOSelection");
       if (clearSelection) clearSelection.addEventListener("click", () => { selectedEO = null; renderWindow(); });
@@ -2310,11 +2457,10 @@
       // En granularité semaine/mois, chaque bucket sélectionné inclut les jours qui
       // appartiennent à ce bucket dans la fenêtre source J-7/J+14.
       const visiblePeriodKeys = new Set(chartPeriods.map(period => period.key));
-      const visibleTableDays = dayRange(-7, 14).filter(day =>
-        visiblePeriodKeys.has(bucketKey(day.date, winGranularity))
-      );
-      const tableItems = applyWindowPerimeter(rowsInDateRange(-7, 14).filter(passesCommonFilters)).filter(item => {
-        if (!visiblePeriodKeys.has(bucketKey(item.date, winGranularity))) return false;
+      const visibleTableItems = chartItems.filter(item => visiblePeriodKeys.has(bucketKey(item.date, winGranularity)));
+      const visibleTableDays = [...new Map(visibleTableItems.map(item => [dayISO(item.date), { date:item.date }])).values()]
+        .sort((a,b) => a.date - b.date);
+      const tableItems = visibleTableItems.filter(item => {
         if (!selectedEO) return true;
         return String(val(item.row, "dp") || "DP non renseignée") === selectedEO.dp &&
           eoIdentity(selectedEO.dp, getEOName(item.row), getEOId(item.row)) === selectedEO.key;
@@ -2344,9 +2490,9 @@
         return comparison * (windowTableSort.direction === "asc" ? 1 : -1);
       });
       const tableRows = windowTableCurrentRows;
-      const tableStart = visibleTableDays[0]?.date || dayPeriods[0].date;
-      const tableEnd = visibleTableDays.at(-1)?.date || dayPeriods.at(-1).date;
-      $("winTableHint").textContent = `${tableRows.length} combinaison(s) journée / DP / EO · dates affichées : ${fmtDay(tableStart)} au ${fmtDay(tableEnd)}${selectedEO ? ` · EO ${selectedEO.eo}` : ""}`;
+      const tableStart = visibleTableDays[0]?.date;
+      const tableEnd = visibleTableDays.at(-1)?.date;
+      $("winTableHint").textContent = `${tableRows.length} combinaison(s) journée / DP / EO · dates affichées : ${tableStart && tableEnd ? `${fmtDay(tableStart)} au ${fmtDay(tableEnd)}` : "aucune"}${selectedEO ? ` · EO ${selectedEO.eo}` : ""}`;
       const sortHeader = (key, label, numeric = false) => {
         const active = windowTableSort.key === key;
         const indicator = active ? (windowTableSort.direction === "asc" ? "↑" : "↓") : "↕";
@@ -2865,12 +3011,11 @@
       const sourceRows = departmentSourceRows();
       const dps = [...new Set(sourceRows.map(row => String(val(row, "dp") || "").trim()).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "fr"));
-      select.innerHTML = `<option value="">Tous les FSI</option>${dps.map(dp =>
-        `<option value="${esc(dp)}">${esc(dp)}</option>`
-      ).join("")}`;
-
-      if (previous && dps.includes(previous)) select.value = previous;
-      else departmentMapDPFilter = "";
+      const options = dps.map(dp => `<option value="${esc(dp)}">${esc(dp)}</option>`);
+      if (previous && !dps.includes(previous)) options.push(`<option value="${esc(previous)}">${esc(previous)} (aucune donnée)</option>`);
+      select.innerHTML = `<option value="">Tous les FSI</option>${options.join("")}`;
+      departmentMapDPFilter = previous;
+      select.value = previous;
     }
 
     /** Retourne la population de la carte selon la DP éventuellement choisie. */
@@ -3679,9 +3824,6 @@
     function exportDepartmentMapPng() {
       exportContainerSvgAsPng("departmentMapShell", "carte-suivi-departemental.png", $("departmentMapExportRatio").value, $("departmentMapTitle")?.textContent || "Suivi départemental");
     }
-    function exportDepartmentMapSvg() {
-      exportContainerSvgAsPng("departmentMapShell", "carte-suivi-departemental.png", $("departmentMapExportRatio").value, $("departmentMapTitle")?.textContent || "Suivi départemental", "svg");
-    }
 
     /* ---------- Rendu global ----------
        render() ne recalcule que la Synthèse et le Suivi journalier. La carte est
@@ -4075,7 +4217,7 @@
     function render() {
       const rows = filteredRows();
       renderKpis();
-      renderDist(rows);
+      renderDist(ROWS);
       renderDpSummaryTable();
       renderChart(rows);
       renderDetails(rows);
@@ -4263,7 +4405,7 @@
     
     
     
-    $("winCat").addEventListener("change", renderWindow);
+    $("winCat").addEventListener("change", () => { windowZoomStart = null; windowZoomEnd = null; selectedEO = null; renderWindow(); });
     $("winSearch").addEventListener("input", renderWindow);
     $("toggleDetails").addEventListener("click", () => {
       detailsVisible = !detailsVisible;
@@ -4403,7 +4545,7 @@
     }
 
     /** Exporte le SVG rendu à l'écran en PNG avec un ratio adapté aux diapositives. */
-    async function exportContainerSvgAsPng(containerId, filename, ratioKey = "landscape", title = "", outputFormat = "png") {
+    async function exportContainerSvgAsPng(containerId, filename, ratioKey = "landscape", title = "") {
       const container = $(containerId);
       const source = container?.querySelector("svg");
       if (!source) { toast("Aucun graphique à exporter."); return; }
@@ -4454,13 +4596,7 @@
           clone.appendChild(group);
         }
         const xml = new XMLSerializer().serializeToString(clone);
-        // Le SVG conserve textes, traits et formes en vectoriel ; il reste net à toute échelle.
-        // Le PNG est rasterisé ensuite en haute résolution (4K paysage / 2x les anciens formats).
-        if (outputFormat === "svg") {
-          downloadBlob(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }), filename.replace(/\.png$/i, ".svg"));
-          toast("Graphique exporté en SVG vectoriel (qualité indépendante du zoom).");
-          return;
-        }
+        // Le SVG est uniquement un format de rendu interne ; seul le PNG est exporté.
         const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
         const image = new Image();
         image.onload = async () => {
@@ -4494,11 +4630,8 @@
       } catch (error) { console.error(error); toast("Préparation du PNG impossible : " + (error?.message || error)); }
     }
     function exportDistAsPng() { exportContainerSvgAsPng("dist", "repartition-par-statut-detaille.png", $("distExportRatio").value, "Répartition par statut détaillé"); }
-    function exportDistAsSvg() { exportContainerSvgAsPng("dist", "repartition-par-statut-detaille.png", $("distExportRatio").value, "Répartition par statut détaillé", "svg"); }
     function exportChartAsPng() { exportContainerSvgAsPng("chart", cumulativeMode ? "somme-cumulative-portabilites.png" : "volumes-par-periode-portabilites.png", $("chartExportRatio").value, $("chartTitle")?.textContent || "Écran de pilotage"); }
-    function exportChartAsSvg() { exportContainerSvgAsPng("chart", cumulativeMode ? "somme-cumulative-portabilites.png" : "volumes-par-periode-portabilites.png", $("chartExportRatio").value, $("chartTitle")?.textContent || "Écran de pilotage", "svg"); }
     function exportWindowChartAsPng() { exportContainerSvgAsPng("winChart", "portabilites-prevues-prochaines-semaines.png", $("winChartExportRatio").value, "Portabilités prévues sur les prochaines semaines"); }
-    function exportWindowChartAsSvg() { exportContainerSvgAsPng("winChart", "portabilites-prevues-prochaines-semaines.png", $("winChartExportRatio").value, "Portabilités prévues sur les prochaines semaines", "svg"); }
 
     $("departmentZoomIn").addEventListener("click", () => zoomDepartment(.78));
     $("departmentZoomOut").addEventListener("click", () => zoomDepartment(1.28));
@@ -4535,20 +4668,15 @@
       const nextMode = button.dataset.dataMode;
       if (nextMode === departmentDataMode) return;
       departmentDataMode = nextMode;
-      departmentMapDPFilter = "";
       selectedDepartment = "";
       fillDepartmentDPSelect();
       document.querySelectorAll("#departmentDataSwitch [data-data-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       renderDepartmentMap();
     }));
     $("exportDistPng").addEventListener("click", exportDistAsPng);
-    $("exportDistSvg").addEventListener("click", exportDistAsSvg);
     $("exportChartPng").addEventListener("click", exportChartAsPng);
-    $("exportChartSvg").addEventListener("click", exportChartAsSvg);
     $("exportWinChartPng").addEventListener("click", exportWindowChartAsPng);
-    $("exportWinChartSvg").addEventListener("click", exportWindowChartAsSvg);
     $("exportDepartmentMapPng").addEventListener("click", exportDepartmentMapPng);
-    $("exportDepartmentMapSvg").addEventListener("click", exportDepartmentMapSvg);
     $("exportDepartmentTableCsv").addEventListener("click", exportDepartmentTableCsv);
     handleDepartmentMapEvents();
     loadDepartmentGeography();
