@@ -8,7 +8,7 @@
   <!-- Feuille partagée facultative ; les styles locaux ci-dessous restent prioritaires. -->
   <link rel="stylesheet" href="../../../fdr/styles.css">
   <style>
-    /* Styles de secours : la page reste lisible seule (prévisualisation) */
+/* Styles de secours : la page reste lisible seule (prévisualisation) */
     :root {
       --bg: #f6f8fc; --surface: #ffffff; --surface-2: #f8fafc;
       --ink: #0f172a; --muted: #667085; --line: #d8e0ec;
@@ -228,6 +228,8 @@
     .chart-zoom-note { color:var(--muted); font-size:11.5px; }
     @media (max-width:760px) { .chart-mode-switch { width:100%; } .chart-mode-switch .mode-choice { flex:1 1 50%; } }
     .dist-export-action { display:flex; align-items:center; gap:8px; }
+    .dist-height-control { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; }
+    .dist-height-control input { width:82px; min-width:82px; height:36px; padding:5px 7px; }
     /* Répartition : colonnes verticales empilées, axe Y commun à toutes les catégories */
     #dist { position:relative; }
     .dist-chart-scroll { width:100%; overflow-x:auto; overflow-y:hidden; }
@@ -673,7 +675,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.21. 1</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.21. 2</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -707,7 +709,7 @@
       <section class="card">
         <div class="card-head">
           <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG</button></div>
+          <div class="chart-card-actions"><label class="dist-height-control">Hauteur (px) <input id="distChartHeight" type="number" min="320" max="900" step="20" value="430" inputmode="numeric" aria-label="Hauteur du graphique en pixels"></label><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG</button></div>
         </div>
         <div class="card-body chart-wrap" id="dist"></div>
       </section>
@@ -909,7 +911,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script>
-    "use strict";
+"use strict";
 
     /*
      * TABLEAU DE BORD — Suivi des portabilités entrantes
@@ -1440,6 +1442,7 @@
     let chartSelection = null; // { bucket, dp } sélection active sur le graphique cumulatif
     let selectedEO = null; // { key, dp, eo } sélection active sur le graphique journalier
     let cumulativeStatus = "rrfOk";
+    let distributionChartHeight = 430;
     let cumulativeMode = true; // true = cumulée ; false = volumes de chaque période
     let winPerimeter = "";
     let chartZoomStart = null;
@@ -1683,7 +1686,7 @@
       const issueCount = distReconciliation.undatedRows.length + distReconciliation.afterCutoffRows.length;
       $("distHint").textContent = `${rows.length.toLocaleString("fr-FR")} portabilité(s) · toutes les lignes FSI = TRUE · volumes SIM issus de Orders`;
       if (!rows.length && !ORDER_ROWS.length) { $("dist").innerHTML = `<div class="empty">Aucune donnée à afficher.</div>`; return; }
-      const W = 1120, H = 430, padL = 76, padR = 28, padT = 38, padB = 112;
+      const W = 1120, H = distributionChartHeight, padL = 76, padR = 28, padT = 38, padB = 112;
       const plotH = H-padT-padB, plotW = W-padL-padR, baseY = padT+plotH;
       const xCenter = i => padL + plotW*(i+.5)/metrics.length;
       const barW = Math.min(92, plotW/metrics.length*.48), yFor = value => baseY-(value/scaleMax)*plotH;
@@ -2440,7 +2443,10 @@
       const drawBand = (runs, yTop, height, labelFn, fill, textFill, fontSize=13) => {
         runs.forEach(run => {
           const x1 = padL + run.start * slot, x2 = padL + (run.end + 1) * slot;
-          svg += `<rect x="${x1}" y="${yTop}" width="${x2-x1}" height="${height}" fill="${fill}" stroke="#1b1b1b" stroke-width="1"/>`;
+          const isMajorBand = yTop === 5 || yTop === 28;
+          const border = isMajorBand ? "#ffffff" : "#8b8fa8";
+          const borderWidth = isMajorBand ? 2 : 1;
+          svg += `<rect x="${x1}" y="${yTop}" width="${x2-x1}" height="${height}" fill="${fill}" stroke="${border}" stroke-width="${borderWidth}"/>`;
           svg += `<text x="${(x1+x2)/2}" y="${yTop+height/2+fontSize*.35}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${textFill}">${esc(labelFn(run))}</text>`;
         });
       };
@@ -2453,10 +2459,11 @@
         svg += `<rect x="${padL+index*slot}" y="79" width="${slot}" height="22" fill="#ffffff" stroke="#1b1b1b" stroke-width="1"/>`;
         svg += `<text x="${cx}" y="95" text-anchor="middle" font-size="12" font-weight="600" fill="#1b1b1b">${String(d.getDate()).padStart(2,"0")}</text>`;
       });
-      // Séparateurs verticaux entre les périodes, alignés sur l'axe supérieur.
+      // Séparateurs des jours : ils commencent sous les bandes année/mois/semaine
+      // pour ne jamais traverser les libellés de calendrier.
       for (let boundary = 0; boundary <= chartPeriods.length; boundary++) {
         const tickX = padL + boundary * slot;
-        svg += `<line x1="${tickX}" y1="5" x2="${tickX}" y2="${H-padB}" stroke="#b8b8b8" stroke-width=".8"/>`;
+        svg += `<line x1="${tickX}" y1="101" x2="${tickX}" y2="${H-padB}" stroke="#b8b8b8" stroke-width=".8"/>`;
       }
       svg += `<line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#344054" stroke-width="1.2"/></svg>`;
 
@@ -4720,6 +4727,12 @@
       document.querySelectorAll("#departmentDataSwitch [data-data-mode]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       renderDepartmentMap();
     }));
+    $("distChartHeight").addEventListener("change", event => {
+      const requested = Number(event.target.value);
+      distributionChartHeight = Math.max(320, Math.min(900, Number.isFinite(requested) ? Math.round(requested / 20) * 20 : 430));
+      event.target.value = String(distributionChartHeight);
+      renderDist(ROWS);
+    });
     $("exportDistPng").addEventListener("click", exportDistAsPng);
     $("exportChartPng").addEventListener("click", exportChartAsPng);
     $("exportWinChartPng").addEventListener("click", exportWindowChartAsPng);
@@ -4736,6 +4749,7 @@
 
     /* ---------- Démarrage ---------- */
     syncNow();
-  </script>
+
+</script>
 </body>
 </html>
