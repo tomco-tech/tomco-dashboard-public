@@ -673,7 +673,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.17. 2</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.21. 1</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -707,7 +707,7 @@
       <section class="card">
         <div class="card-head">
           <div><h2>Répartition par statut détaillé</h2><span class="hint" id="distHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG HD</button></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="distExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportDistPng" type="button">Exporter en PNG</button></div>
         </div>
         <div class="card-body chart-wrap" id="dist"></div>
       </section>
@@ -736,7 +736,7 @@
             <span class="chart-subtitle" id="chartSubtitle">Somme cumulative · Services RRF OK · par DP</span>
             <span class="hint" id="chartHint"></span>
           </div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="chartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportChartPng" type="button">Exporter en PNG HD</button></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="chartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportChartPng" type="button">Exporter en PNG</button></div>
         </div>
         <div class="card-body chart-wrap" id="chart"></div>
       </section>
@@ -772,7 +772,7 @@
         </label>
         <label>Catégorie
           <select id="winCat">
-            <option value="">Passées + à venir</option>
+            <option value="">Portabilités courantes (-7j/+7j)</option>
             <option value="past">Passées (Portabilité OK…)</option>
             <option value="planned" selected>À venir (Portabilité programmée)</option>
           </select>
@@ -785,7 +785,7 @@
       <section class="card">
         <div class="card-head">
           <div><h2>Portabilités prévues sur les prochaines semaines</h2><span class="hint" id="winChartHint"></span></div>
-          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="winChartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportWinChartPng" type="button">Exporter en PNG HD</button></div>
+          <div class="chart-card-actions"><label class="export-ratio-label">Format <select id="winChartExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label><button class="btn" id="exportWinChartPng" type="button">Exporter en PNG</button></div>
         </div>
         <div class="card-body chart-wrap" id="winChart"></div>
       </section>
@@ -810,7 +810,7 @@
           </div>
           <div class="chart-card-actions">
             <label class="export-ratio-label">Format <select id="departmentMapExportRatio" class="export-ratio"><option value="square">1:1</option><option value="twoThree">2:3</option><option value="portrait">Portrait</option><option value="landscape" selected>Paysage</option></select></label>
-            <button class="btn" id="exportDepartmentMapPng" type="button">Exporter la carte en PNG HD</button>
+            <button class="btn" id="exportDepartmentMapPng" type="button">Exporter la carte en PNG</button>
           </div>
         </div>
         <div class="card-body">
@@ -1932,7 +1932,7 @@
       let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:${W}px;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${cumulativeMode ? "Somme cumulative" : "Volumes par période"} des portabilités par ${chartSeriesLabel}">`;
       for (let value = 0; value <= axisMax; value += tickStep) {
         const yy = y(value);
-        svg += `<line class="axis-grid${value === tickStep ? " main" : ""}" x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}"/><text x="${padL-10}" y="${yy+4}" text-anchor="end" font-size="10" fill="#667085">${formatAxisTick(value)}</text>`;
+        svg += `<line class="axis-grid${value === tickStep ? " main" : ""}" x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}"/><text x="${padL-10}" y="${yy+4}" text-anchor="end" font-size="13" font-weight="600" fill="#344054">${formatAxisTick(value)}</text>`;
       }
       // Axe vertical principal visible, tracé au premier plan des lignes de grille.
       svg += `<line class="axis-y-main" x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}"/>`;
@@ -2335,7 +2335,23 @@
         const key = bucketKey(item.date, winGranularity);
         if (!periodMap.has(key) || item.date < periodMap.get(key).date) periodMap.set(key, { key, date: item.date });
       });
-      const allChartPeriods = [...periodMap.values()].sort((a,b) => a.key.localeCompare(b.key));
+      // Pour les portabilités à venir, matérialise tous les jours ouvrés entre
+      // la première et la dernière date programmée, y compris les jours à zéro.
+      if (cat === "planned" && chartItems.length) {
+        const dates = chartItems.map(item => item.date).filter(Boolean).sort((a,b) => a-b);
+        const cursor = new Date(dates[0]);
+        const last = new Date(dates[dates.length - 1]);
+        cursor.setHours(0,0,0,0); last.setHours(0,0,0,0);
+        while (cursor <= last) {
+          const weekday = cursor.getDay();
+          if (weekday !== 0 && weekday !== 6) {
+            const key = bucketKey(cursor, winGranularity);
+            if (!periodMap.has(key)) periodMap.set(key, { key, date: new Date(cursor) });
+          }
+          cursor.setDate(cursor.getDate() + 1);
+        }
+      }
+      const allChartPeriods = [...periodMap.values()].sort((a,b) => a.date - b.date);
       if (!allChartPeriods.some(period => period.key === windowZoomStart)) windowZoomStart = allChartPeriods[0]?.key || null;
       if (!allChartPeriods.some(period => period.key === windowZoomEnd)) windowZoomEnd = allChartPeriods.at(-1)?.key || null;
       let zoomStartIndex = allChartPeriods.findIndex(period => period.key === windowZoomStart);
@@ -2372,7 +2388,7 @@
       const axis = niceAxis(Math.max(0, ...totals), 5);
       const max = axis.max, tickStep = axis.step;
       const W = Math.max(1000, 150 + chartPeriods.length * 64), H = 720;
-      const padL = 60, padR = 18, padB = 48, padT = 20;
+      const padL = 68, padR = 18, padB = 24, padT = 104;
       const slot = (W - padL - padR) / Math.max(1, chartPeriods.length);
       const barW = Math.min(32, slot * .58);
       const plotH = H - padT - padB;
@@ -2381,7 +2397,7 @@
       let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:${W}px;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Portabilités prévues et passées, réparties par EO et par DP">`;
       for (let value = 0; value <= max; value += tickStep) {
         const yy = y(value);
-        svg += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#e7ebf2"/><text x="${padL-9}" y="${yy+4}" text-anchor="end" font-size="10" fill="#667085">${formatAxisTick(value)}</text>`;
+        svg += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#e7ebf2"/><text x="${padL-9}" y="${yy+4}" text-anchor="end" font-size="13" font-weight="600" fill="#344054">${formatAxisTick(value)}</text>`;
       }
       chartPeriods.forEach((period, index) => {
         const cx = padL + (index + .5) * slot;
@@ -2403,15 +2419,46 @@
           svg += `<line x1="${cx}" y1="${padT}" x2="${cx}" y2="${H-padB}" stroke="var(--orange)" stroke-dasharray="4 3"/>`;
           svg += `<text x="${cx}" y="${padT+10}" text-anchor="middle" font-size="9" fill="var(--orange)">auj.</text>`;
         }
-        svg += `<text x="${cx}" y="${H-16}" text-anchor="middle" font-size="10" fill="#667085">${esc(bucketLabel(period.key,winGranularity))}</text>`;
       });
-      // Les graduations de l'axe horizontal sont placées entre les barres,
-      // et non au centre des colonnes de données.
-      for (let boundary = 1; boundary < chartPeriods.length; boundary++) {
+      // Axe temporel supérieur à quatre niveaux : année, mois, semaine et jour.
+      // Les groupes sont centrés sur leur intervalle, comme dans le calendrier fourni.
+      const axisDate = period => period.date || new Date(`${period.key}-01T00:00:00`);
+      const groupRuns = (keyFn) => {
+        const runs = []; let current = null;
+        chartPeriods.forEach((period, index) => {
+          const key = keyFn(period, axisDate(period));
+          if (!current || current.key !== key) {
+            current = { key, start:index, end:index };
+            runs.push(current);
+          } else current.end = index;
+        });
+        return runs;
+      };
+      const yearRuns = groupRuns((p,d) => String(d.getFullYear()));
+      const monthRuns = groupRuns((p,d) => `${d.getFullYear()}-${d.getMonth()}`);
+      const weekRuns = groupRuns((p,d) => weekStartISO(d));
+      const drawBand = (runs, yTop, height, labelFn, fill, textFill, fontSize=13) => {
+        runs.forEach(run => {
+          const x1 = padL + run.start * slot, x2 = padL + (run.end + 1) * slot;
+          svg += `<rect x="${x1}" y="${yTop}" width="${x2-x1}" height="${height}" fill="${fill}" stroke="#1b1b1b" stroke-width="1"/>`;
+          svg += `<text x="${(x1+x2)/2}" y="${yTop+height/2+fontSize*.35}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${textFill}">${esc(labelFn(run))}</text>`;
+        });
+      };
+      drawBand(yearRuns, 5, 23, r => r.key, "#000091", "#ffffff", 13);
+      drawBand(monthRuns, 28, 25, r => { const [year, month] = r.key.split("-").map(Number); return new Intl.DateTimeFormat("fr-FR",{month:"long"}).format(new Date(year,month,1)).toLocaleUpperCase("fr-FR"); }, "#000091", "#ffffff", 13);
+      drawBand(weekRuns, 54, 25, r => `s${String(isoWeekNumber(new Date(`${r.key}T00:00:00`))).padStart(2,"0")}`, "#e5e5ff", "#000091", 13);
+      chartPeriods.forEach((period, index) => {
+        const cx = padL + (index + .5) * slot;
+        const d = axisDate(period);
+        svg += `<rect x="${padL+index*slot}" y="79" width="${slot}" height="22" fill="#ffffff" stroke="#1b1b1b" stroke-width="1"/>`;
+        svg += `<text x="${cx}" y="95" text-anchor="middle" font-size="12" font-weight="600" fill="#1b1b1b">${String(d.getDate()).padStart(2,"0")}</text>`;
+      });
+      // Séparateurs verticaux entre les périodes, alignés sur l'axe supérieur.
+      for (let boundary = 0; boundary <= chartPeriods.length; boundary++) {
         const tickX = padL + boundary * slot;
-        svg += `<line class="axis-tick" x1="${tickX}" y1="${H-padB}" x2="${tickX}" y2="${H-padB+5}"/>`;
+        svg += `<line x1="${tickX}" y1="5" x2="${tickX}" y2="${H-padB}" stroke="#b8b8b8" stroke-width=".8"/>`;
       }
-      svg += `<line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#98a2b3" stroke-width="1.2"/></svg>`;
+      svg += `<line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#344054" stroke-width="1.2"/></svg>`;
 
       const legend = dps.map(dp =>
         `<span class="item" title="Direction de programme ${esc(dp)}"><span class="dot" style="background:${dpColors.get(dp)}"></span><span>DP ${esc(dp)}</span></span>`
@@ -4620,7 +4667,7 @@
             const offsetY = (drawH - renderedH) / 2;
             ctx.drawImage(image, offsetX, offsetY, renderedW, renderedH);
             const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("Conversion PNG impossible.")), "image/png"));
-            downloadBlob(blob, filename.replace(/\.png$/i, `-${ratioKey}-hd.png`));
+            downloadBlob(blob, filename.replace(/\.png$/i, `-${ratioKey}.png`));
             toast(`PNG ${format.label} exporté (${drawW} × ${drawH} px, sans déformation, fond transparent).`);
           } catch (error) { console.error(error); toast("Export PNG impossible : " + (error?.message || error)); }
           finally { URL.revokeObjectURL(url); }
@@ -4631,7 +4678,7 @@
     }
     function exportDistAsPng() { exportContainerSvgAsPng("dist", "repartition-par-statut-detaille.png", $("distExportRatio").value, "Répartition par statut détaillé"); }
     function exportChartAsPng() { exportContainerSvgAsPng("chart", cumulativeMode ? "somme-cumulative-portabilites.png" : "volumes-par-periode-portabilites.png", $("chartExportRatio").value, $("chartTitle")?.textContent || "Écran de pilotage"); }
-    function exportWindowChartAsPng() { exportContainerSvgAsPng("winChart", "portabilites-prevues-prochaines-semaines.png", $("winChartExportRatio").value, "Portabilités prévues sur les prochaines semaines"); }
+    function exportWindowChartAsPng() { exportContainerSvgAsPng("winChart", "portabilites-prevues-prochaines-semaines.png", $("winChartExportRatio").value, ""); }
 
     $("departmentZoomIn").addEventListener("click", () => zoomDepartment(.78));
     $("departmentZoomOut").addEventListener("click", () => zoomDepartment(1.28));
