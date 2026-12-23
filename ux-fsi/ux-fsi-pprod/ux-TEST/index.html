@@ -63,13 +63,13 @@
         </div>
         <div id="timeline"><div class="empty">Synchronisation des données…</div></div>
         <div class="legend" id="timelineLegend"><span class="legend-item"><i class="dot" style="background:#000091"></i>Valeur de l'indicateur sélectionné</span></div>
-        <p class="foot">Avec « Tout le RRF », le graphique affiche trois courbes : Total RRF, FSI et hors FSI. Le Total comprend aussi les lignes dont la classification FSI reste inconnue après rapprochement.</p>
+        <p class="foot">Avec « Tout le RRF », le graphique affiche trois courbes : Total RRF, FSI et hors FSI. La classification FSI est déterminée exclusivement par cu_id : ST (1182900207) = FSI ; toutes les autres CU = hors FSI.</p>
       </div>
     </section>
     <section class="card">
-      <div class="card-head"><div><h2>Indicateurs du déploiement par périmètre</h2><p>Volumes sur l'ensemble de la période disponible, ventilés en Total, FSI, hors FSI et classification FSI indisponible.</p></div></div>
+      <div class="card-head"><div><h2>Indicateurs du déploiement par périmètre</h2><p>Volumes sur l'ensemble de la période disponible, ventilés en Total, FSI et hors FSI.</p></div></div>
       <div class="table-scroll" id="metricSummaryTable"><div class="empty">Synchronisation des données…</div></div>
-      <p class="foot">« FSI non renseigné » désigne les lignes pour lesquelles la classification FSI est vide ou non reconnue. Pour une activation, l’interface reprend d’abord la classification de la commande d’origine lorsqu’elle existe ; pour une portabilité, elle reprend celle de l’activation associée. Si aucune classification exploitable n’est disponible après ces rapprochements, la ligne reste dans le Total RRF, mais n’est classée ni FSI ni hors FSI.</p>
+      <p class="foot">Règle de périmètre : une ligne dont cu_id = 1182900207 appartient au périmètre FSI (CU ST). Toutes les autres lignes sont classées hors FSI. La colonne FSI des tables sources n'est pas utilisée.</p>
     </section>
     <section class="card">
       <div class="card-head"><div><h2>Statut des portabilités prévues</h2><p>Une SIM est comptée une seule fois selon sa dernière tentative connue. Les tentatives annulées sont exclues.</p></div></div>
@@ -93,18 +93,19 @@
       </div>
       <div class="table-scroll"><table id="controlTable" class="control-table"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
       <div class="control-pagination"><span id="controlPageInfo" class="muted">—</span><div><button class="btn" id="controlPrev" type="button" disabled>Précédent</button> <button class="btn" id="controlNext" type="button" disabled>Suivant</button></div></div>
-      <div class="card-body"><p class="foot">Les dernières tentatives sont consolidées par offer_guid. Les statuts « Annulée » sont exclus des indicateurs de portabilité. Une activation terminée avec porta_in_checked = O et sans aucune ligne PORTA-IN correspondante est signalée en priorité critique. La présence est vérifiée sur l’ensemble de l’historique, y compris les tentatives annulées.</p></div>
+      <div class="card-body"><p class="foot">Les dernières tentatives sont consolidées par offer_guid. Les statuts « Annulée » sont exclus des indicateurs de portabilité. Une activation terminée avec porta_in_checked = O et sans aucune ligne PORTA-IN correspondante est signalée en priorité critique. La présence d'une correspondance est contrôlée dans toutes les lignes de Porta_in par offer_guid normalisé, indépendamment du statut, de la date et de la colonne FSI.</p></div>
     </section>
   </section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>/* UX-TEST · Couche données et règles métier. Lecture seule depuis Grist. */
+<script>
+/* UX-TEST · Couche données et règles métier. Lecture seule depuis Grist. */
 (() => {
   'use strict';
   const UXT = window.UXT = window.UXT || {};
   UXT.CONFIG = Object.freeze({
     tables: { activations: 'Activations', orders: 'Orders', porta: 'Porta_in' },
-    version: 'UX-TEST · V 26.12.23. 4',
+    version: 'UX-TEST · V 26.12.23. 5',
     specialCuId: '1182900207',
     specialCuName: 'ST'
   });
@@ -113,12 +114,16 @@
   const norm = value => strip(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isEmpty = value => value == null || strip(value) === '';
   const asId = value => isEmpty(value) ? '' : strip(value).replace(/\.0$/, '');
-  // Clé technique de rapprochement des GUID : ignore casse, espaces, caractères
-  // invisibles et séparateurs usuels des UUID, sans modifier la valeur affichée.
+  // Clé technique unique : ne conserve que les caractères alphanumériques ASCII.
+  // Elle neutralise espaces, casse, tirets, accolades, caractères invisibles et ponctuation.
+  // La valeur source n'est jamais modifiée dans les tableaux de contrôle.
   const guidKey = value => asId(value).normalize('NFKC')
-    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
-    .replace(/[\s{}()\[\]\-‐‑‒–—―]/g, '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+    .replace(/[^a-z0-9]/gi, '')
     .toLowerCase();
+  // La CU ST est l'unique critère d'appartenance au périmètre FSI.
+  // Toutes les autres CU (y compris les CU absentes) sont classées hors FSI.
+  const isFsiCu = cuId => asId(cuId) === UXT.CONFIG.specialCuId;
   const asNumber = value => {
     if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
     const n = Number(strip(value).replace(/\s/g, '').replace(',', '.'));
@@ -210,14 +215,6 @@
     return buildModel(activations, orders, porta);
   }
 
-  const parseFsi = value => {
-    if (value === true) return true;
-    if (value === false) return false;
-    const n = norm(value);
-    if (['true','vrai','oui','o','1','fsi'].includes(n)) return true;
-    if (['false','faux','non','n','0','horsfsi','nonfsi'].includes(n)) return false;
-    return null;
-  };
   const statusClass = status => {
     const n = norm(status);
     if (!n) return 'unknown';
@@ -256,7 +253,7 @@
         : (dateMaj || activityDate || endOrderDate);
       const item = {
         row, index, guid, guidKey: key, date: dateMaj, dateMaj, status, statusClass: cls,
-        eventDate, targetDate, org: rowOrg(row, keys), fsi: parseFsi(get(row, keys, ['FSI','fsi'])),
+        eventDate, targetDate, org: rowOrg(row, keys), fsi: isFsiCu(rowOrg(row, keys).cuId),
         attempts: 1
       };
       if (!groups.has(key)) groups.set(key, []);
@@ -302,7 +299,7 @@
         raw: row, guid, guidKey: keyGuid, parentOrder: asId(get(row, keys, ['parent_order_infonova_id'])), parentOrderDb: asId(get(row, keys, ['parent_order_db_id'])),
         portaPlanned: truthyO(flag), portaFlag, status, isFinished, isStatusFinished, startDate, endDate, dateConso,
         hasNativeStart: !isEmpty(startRaw), hasEnd: !isEmpty(endRaw), org,
-        dateActivationLabel: labelDate(startDate), fsi: parseFsi(get(row, keys, ['FSI','fsi'])), keys
+        dateActivationLabel: labelDate(startDate), fsi: isFsiCu(org.cuId), keys
       };
     });
 
@@ -319,11 +316,23 @@
         raw:row, cmde, quantity, orderDate:parseDate(get(row, keys, ['date_cmde'])),
         deliveryDate:parseDate(get(row, keys, ['logistic_date_statut'])) || parseDate(get(row,keys,['Date Maj','Date MaJ','date_maj'])) || parseDate(get(row,keys,['date_fin_cmde'])),
         updateDate:parseDate(get(row, keys, ['Date Maj','Date MaJ','date_maj'])),
-        status, isRejected, isDelivered, fsi:parseFsi(get(row,keys,['FSI','fsi'])), org, keys
+        status, isRejected, isDelivered, fsi:isFsiCu(org.cuId), org, keys
       };
     }).filter(o => o.cmde && o.quantity > 0);
 
     const porta = latestPortaRows(portaRows);
+    // Index de présence séparé de la consolidation des statuts : toute ligne Porta_in
+    // porteuse du même offer_guid confirme le rapprochement, même si sa tentative est annulée.
+    // Cet index ne filtre ni les statuts, ni les dates, ni le champ FSI.
+    const portaPresence = new Map();
+    for (const raw of portaRows) {
+      const keys = Object.keys(raw);
+      const guid = asId(get(raw, keys, ['offer_guid']));
+      const key = guidKey(guid);
+      if (!key) continue;
+      if (!portaPresence.has(key)) portaPresence.set(key, []);
+      portaPresence.get(key).push({ guid, row: raw, org: rowOrg(raw, keys) });
+    }
     const orderGroups = new Map();
     orders.forEach(o => { if (!o.cmde) return; if (!orderGroups.has(o.cmde)) orderGroups.set(o.cmde, []); orderGroups.get(o.cmde).push(o); });
     const orderIndex = new Map();
@@ -342,8 +351,7 @@
     for (const [guid, group] of activationGroups) {
       group.sort((a,b) => dateSort(a.startDate || a.endDate,b.startDate || b.endDate));
       const selected = { ...group[group.length - 1], duplicateRows: group.length, allRows:group };
-      const parent = orderIndex.get(selected.parentOrder);
-      selected.fsi = parent?.fsi ?? selected.fsi;
+      // Classification FSI calculée uniquement à partir du cu_id de l'activation.
       canonicalActivations.push(selected);
     }
     const activationsByOrder = new Map();
@@ -356,9 +364,18 @@
     const latestPorta = new Map();
     for (const [guid, p] of porta.latest) {
       const activation = allActivationByGuid.get(guid);
-      latestPorta.set(guid, { ...p, fsi: p.fsi ?? activation?.fsi });
+      // Si CU est absente dans Porta_in, on reprend celle de l'activation liée.
+      // La classification reste exclusivement fondée sur cu_id, jamais sur FSI.
+      const org = (!p.org.cuId && activation?.org?.cuId)
+        ? { ...p.org, cuId: activation.org.cuId, cuName: activation.org.cuName }
+        : p.org;
+      latestPorta.set(guid, { ...p, org, fsi: isFsiCu(org.cuId) });
     }
-    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: latestPorta.get(a.guidKey) || null }));
+    const enrichedActivations = canonicalActivations.map(a => {
+      const matchedRows = portaPresence.get(a.guidKey) || [];
+      return { ...a, porta: latestPorta.get(a.guidKey) || null,
+        hasPortaRow: matchedRows.length > 0, portaRowCount: matchedRows.length };
+    });
     const ordersWithCounts = [...orderIndex.values()].map(o => ({ ...o, activations: activationsByOrder.get(o.cmde) || [] }));
 
     const metricRecords = [];
@@ -392,7 +409,6 @@
       if (n > o.quantity) addControl('Activations supérieures à la commande','warning',`Commande ${o.cmde} : ${fmtNum(n)} SIM activée(s) pour ${fmtNum(o.quantity)} SIM commandée(s).`,{cmde:o.cmde},o.org);
       if (o.duplicateRows > 1) addControl('Commande cmde en doublon','error',`La commande ${o.cmde} apparaît ${o.duplicateRows} fois dans Orders.`,{cmde:o.cmde},o.org);
       if (o.isDelivered && !o.deliveryDate) addControl('Commande livrée sans date de livraison','warning',`Commande ${o.cmde} : statut livrée mais aucune date de livraison exploitable.`,{cmde:o.cmde},o.org);
-      if (o.fsi === null) addControl('Classification FSI de commande absente','warning',`Commande ${o.cmde} : impossible de déterminer si elle relève du périmètre FSI.`,{cmde:o.cmde},o.org);
     }
     for (const raw of activationRows) {
       const rawKeys = Object.keys(raw), guid = asId(get(raw, rawKeys, ['offer_guid']));
@@ -414,7 +430,8 @@
       // Le contrôle de correspondance vérifie l'existence d'au moins une ligne PORTA-IN,
       // quel que soit son statut. Une tentative annulée reste une correspondance historique ;
       // elle est exclue des KPI, mais ne doit pas être signalée comme une ligne absente.
-      const hasPortaRow = porta.groups.has(a.guidKey);
+      const matchingPortaRows = portaPresence.get(a.guidKey) || [];
+      const hasPortaRow = matchingPortaRows.length > 0;
       if (a.portaPlanned && !hasPortaRow) {
         if (a.isFinished || a.isStatusFinished) addControl('Activation terminée en attente de portabilité sans ligne PORTA-IN','error',`SIM ${a.guid} : l'activation est terminée et porta_in_checked = O, mais aucune ligne portant cet offer_guid n'existe dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
         else addControl('Portabilité prévue sans ligne PORTA-IN','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune ligne portant cet offer_guid n'existe dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
@@ -422,12 +439,8 @@
       if (!a.portaPlanned && a.porta && a.porta.statusClass !== 'cancel') addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN non annulée présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (!a.startDate) addControl('Date de démarrage d’activation absente','warning',`SIM ${a.guid} : aucune date exploitable dans activ_start_datetime ou Date activation conso.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (a.isStatusFinished && !a.endDate) addControl('Activation finalisée sans date de fin','warning',`SIM ${a.guid} : le statut SIM indique une finalisation mais activ_end_datetime est vide.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      if (a.fsi === null) addControl('Classification FSI de SIM introuvable','warning',`SIM ${a.guid} : classification FSI indisponible (commande non rapprochée ou champ FSI absent).`,{guid:a.guid,cmde:a.parentOrder},a.org);
     }
     for (const [guid, entry] of latestPorta) {
-      const linkedActivation = allActivationByGuid.get(guid);
-      if (linkedActivation && entry.fsi !== null && entry.fsi !== undefined && linkedActivation.fsi !== null && linkedActivation.fsi !== undefined && entry.fsi !== linkedActivation.fsi)
-        addControl('Incohérence de classification FSI entre ACTIVATIONS et PORTA-IN','warning',`SIM ${guid} : le champ FSI de Porta_in ne correspond pas au périmètre hérité de la commande d'origine.`,{guid,cmde:linkedActivation.parentOrder},entry.org);
       if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${entry.guid} présente dans Porta_in mais absente d’Activations.`,{guid:entry.guid,cmde:''},entry.org);
       if (!entry.dateMaj && entry.statusClass !== 'scheduled') addControl('Date MAJ SIM absente','warning',`SIM ${guid} : aucune Date MAJ SIM exploitable pour ordonner les tentatives.`,{guid,cmde:''},entry.org);
       if (['scheduled','done','progress'].includes(entry.statusClass) && !entry.eventDate) addControl('Date de portabilité absente','warning',`SIM ${guid} : le statut « ${entry.status} » ne dispose d'aucune date exploitable pour le suivi temporel.`,{guid,cmde:''},entry.org);
@@ -437,14 +450,20 @@
     return {
       rawCounts: { activations:activationRows.length, orders:orderRows.length, porta:portaRows.length },
       activations: enrichedActivations, activationRows, orders, ordersDistinct: [...orderIndex.values()], ordersWithCounts,
-      portaRows, portaGroups:porta.groups, latestPorta, controls, orderIndex, activationGroups, duplicatePorta:dupPorta, metricRecords
+      portaRows, portaGroups:porta.groups, portaPresence, latestPorta, controls, orderIndex, activationGroups, duplicatePorta:dupPorta, metricRecords,
+      portaMatchSummary: (() => {
+        const planned = canonicalActivations.filter(a => a.portaPlanned);
+        const matched = planned.filter(a => (portaPresence.get(a.guidKey) || []).length > 0).length;
+        return { planned: planned.length, matched, missing: planned.length - matched };
+      })()
     };
   }
-  UXT.util = { strip,norm,isEmpty,asId,guidKey,asNumber,truthyO,parseFsi,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
+  UXT.util = { strip,norm,isEmpty,asId,guidKey,asNumber,truthyO,isFsiCu,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
   UXT.buildModel = buildModel;
 })();
 
 ;
+
 /* UX-TEST · Graphiques SVG sans dépendance externe. */
 (() => {
   'use strict';
@@ -521,23 +540,23 @@
     const grouped = new Map();
     const ensure = date => {
       const d=bucketDate(date,granularity), key=U.dayKey(d);
-      if(!grouped.has(key)) grouped.set(key,{date:d,total:0,fsi:0,outside:0,unknown:0});
+      if(!grouped.has(key)) grouped.set(key,{date:d,total:0,fsi:0,outside:0});
       return grouped.get(key);
     };
     allRecords.forEach(r=>{
       const b=ensure(r.date);b.total+=r.value;
-      if(r.fsi===true)b.fsi+=r.value;else if(r.fsi===false)b.outside+=r.value;else b.unknown+=r.value;
+      if(r.fsi===true)b.fsi+=r.value;else b.outside+=r.value;
     });
     const dated=[...grouped.values()].sort((a,b)=>a.date-b.date);
     const start=dated[0].date,end=dated[dated.length-1].date;
     const rows=[];
     for(let d=new Date(start);d<=end;d=nextBucket(d,granularity)){
-      const key=U.dayKey(d), source=grouped.get(key)||{date:new Date(d),total:0,fsi:0,outside:0,unknown:0};
+      const key=U.dayKey(d), source=grouped.get(key)||{date:new Date(d),total:0,fsi:0,outside:0};
       rows.push({...source});
     }
 
-    const keys=['total','fsi','outside','unknown'];
-    let sums={total:0,fsi:0,outside:0,unknown:0};
+    const keys=['total','fsi','outside'];
+    let sums={total:0,fsi:0,outside:0};
     for(const row of rows){
       if(cumulative){
         for(const k of keys){sums[k]+=row[k];row[k]=sums[k];}
@@ -568,9 +587,8 @@
       svg+=`<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-11}" y="${yy+4}" text-anchor="end" font-size="11" fill="#526078">${U.fmtNum(value)}</text>`;
     }
 
-    // Les courbes Total, FSI et hors FSI sont séparées lorsque « Tout le RRF » est choisi.
-    // Les valeurs non classées FSI restent incluses dans Total, sans être artificiellement
-    // affectées à l'une des deux sous-populations.
+    // Classification exhaustive : CU ST = FSI ; toutes les autres CU = hors FSI.
+    // Le total est donc strictement égal à la somme FSI + hors FSI.
     for(const s of series){
       const points=rows.map((r,i)=>`${x(i)},${y(r[s.key]||0)}`).join(' ');
       svg+=`<polyline points="${points}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -578,7 +596,7 @@
 
     rows.forEach((r,i)=>{
       const period=r.date.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
-      const tooltip=`${period}\n${metricLabel}\n${cumulative?'Cumulé':'Par période'}\nTotal RRF : ${U.fmtNum(r.total)}\nFSI : ${U.fmtNum(r.fsi)}\nHors FSI : ${U.fmtNum(r.outside)}\nFSI non renseigné : ${U.fmtNum(r.unknown)}`;
+      const tooltip=`${period}\n${metricLabel}\n${cumulative?'Cumulé':'Par période'}\nTotal RRF : ${U.fmtNum(r.total)}\nFSI : ${U.fmtNum(r.fsi)}\nHors FSI : ${U.fmtNum(r.outside)}`;
       const points=series.map(s=>({series:s,value:r[s.key]||0,py:y(r[s.key]||0)}));
       points.forEach(p=>{
         svg+=`<circle class="chart-point" cx="${x(i)}" cy="${p.py}" r="4.5" fill="${p.series.color}"><title>${U.esc(`${tooltip}\n${p.series.label} : ${U.fmtNum(p.value)}`)}</title></circle>`;
@@ -609,15 +627,15 @@
   function renderMetricSummary(model, scope) {
     const totals = new Map();
     for(const metric of METRICS){
-      const row={total:0,fsi:0,outside:0,unknown:0};
+      const row={total:0,fsi:0,outside:0};
       for(const r of scopedRecords(model,scope,metric.key)){
         row.total+=r.value;
-        if(r.fsi===true)row.fsi+=r.value;else if(r.fsi===false)row.outside+=r.value;else row.unknown+=r.value;
+        if(r.fsi===true)row.fsi+=r.value;else row.outside+=r.value;
       }
       totals.set(metric.key,row);
     }
-    const body=METRICS.map(m=>{const r=totals.get(m.key);return `<tr><td>${U.esc(m.label)}</td><td class="num total-col">${U.fmtNum(r.total)}</td><td class="num">${U.fmtNum(r.fsi)}</td><td class="num">${U.fmtNum(r.outside)}</td><td class="num">${U.fmtNum(r.unknown)}</td></tr>`;}).join('');
-    return `<table class="metric-table"><thead><tr><th>Indicateur</th><th class="num">Total RRF</th><th class="num">FSI</th><th class="num">Hors FSI</th><th class="num">FSI non renseigné</th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=METRICS.map(m=>{const r=totals.get(m.key);return `<tr><td>${U.esc(m.label)}</td><td class="num total-col">${U.fmtNum(r.total)}</td><td class="num">${U.fmtNum(r.fsi)}</td><td class="num">${U.fmtNum(r.outside)}</td></tr>`;}).join('');
+    return `<table class="metric-table"><thead><tr><th>Indicateur</th><th class="num">Total RRF</th><th class="num">FSI</th><th class="num">Hors FSI</th></tr></thead><tbody>${body}</tbody></table>`;
   }
   function renderPortaBreakdown(model, scope) {
     const scoped=model.activations.filter(a=>recordInScope(a,scope)&&a.portaPlanned);
@@ -637,6 +655,7 @@
   }
   UXT.charts = { renderTimeline,renderMetricSummary,renderPortaBreakdown,METRICS };
 })();
+
 
 /* UX-TEST · Interface, filtres, tableaux de synthèse et contrôles. */
 (() => {
@@ -788,7 +807,7 @@
     $('metricSelect').value=STATE.metric;$('fsiScope').value=STATE.fsiScope;$('granularity').value=STATE.granularity;$('chartHeight').value=STATE.chartHeight;
     $('cumBtn').classList.toggle('active',STATE.cumulative);$('periodBtn').classList.toggle('active',!STATE.cumulative);
     const legendSeries=STATE.fsiScope==='all'?[['#000091','Total RRF'],['#6A6AF5','FSI'],['#18753C','Hors FSI']]:STATE.fsiScope==='fsi'?[['#6A6AF5','FSI']]:[['#18753C','Hors FSI']];
-    $('timelineLegend').innerHTML=legendSeries.map(([color,label])=>`<span class="legend-item"><i class="dot" style="background:${color}"></i>${label}</span>`).join('')+`<span class="muted">Étiquettes = valeurs des points · Survolez un point pour le détail de la période. Le Total inclut aussi les classifications FSI non renseignées.</span>`;
+    $('timelineLegend').innerHTML=legendSeries.map(([color,label])=>`<span class="legend-item"><i class="dot" style="background:${color}"></i>${label}</span>`).join('')+`<span class="muted">Étiquettes = valeurs des points · Survolez un point pour le détail de la période. Classification : cu_id = 1182900207 (CU ST) pour FSI ; toutes les autres CU pour hors FSI.</span>`;
   }
   function renderMetricSummary(data){$('metricSummaryTable').innerHTML=UXT.charts.renderMetricSummary(MODEL,data.scope);}
   function renderPorta(data){$('portaBreakdown').innerHTML=UXT.charts.renderPortaBreakdown(MODEL,data.scope);}
@@ -804,7 +823,8 @@
     selectOptions($('controlType'),types,'Tous les types',STATE.controlType);
     $('controlSearch').value=STATE.controlSearch;
     const errors=MODEL.controls.filter(c=>c.severity==='error').length, warnings=MODEL.controls.filter(c=>c.severity==='warning').length;
-    $('controlSummary').innerHTML=`<div class="control-count"><strong>${U.fmtNum(MODEL.controls.length)}</strong> anomalies / contrôles</div><div class="control-count"><strong style="color:var(--red)">${U.fmtNum(errors)}</strong> critiques</div><div class="control-count"><strong style="color:#9a5b08">${U.fmtNum(warnings)}</strong> à vérifier</div><div class="control-count"><strong>${U.fmtNum(filtered.length)}</strong> lignes affichées</div>`;
+    const pm=MODEL.portaMatchSummary||{planned:0,matched:0,missing:0};
+    $('controlSummary').innerHTML=`<div class="control-count"><strong>${U.fmtNum(MODEL.controls.length)}</strong> anomalies / contrôles</div><div class="control-count"><strong style="color:var(--red)">${U.fmtNum(errors)}</strong> critiques</div><div class="control-count"><strong style="color:#9a5b08">${U.fmtNum(warnings)}</strong> à vérifier</div><div class="control-count"><strong>${U.fmtNum(filtered.length)}</strong> lignes affichées</div><div class="control-count"><strong>${U.fmtNum(pm.matched)} / ${U.fmtNum(pm.planned)}</strong> SIM avec porta prévue rapprochées</div><div class="control-count"><strong>${U.fmtNum(pm.missing)}</strong> sans offer_guid correspondant</div>`;
     $('controlTable').innerHTML=`<thead><tr><th>Priorité</th><th>Type de contrôle</th><th>Communauté</th><th>Entité</th><th>Commande</th><th>SIM · offer_guid</th><th>Détail</th></tr></thead><tbody>${filtered.length?pageRows.map(c=>{const org=resolveOrg(c.org,dirs);return `<tr><td><span class="badge ${c.severity==='error'?'error':'warning'}">${c.severity==='error'?'Critique':'À vérifier'}</span></td><td>${U.esc(c.type)}</td><td>${U.esc(org.cuName||'—')}<div class="ref muted">${U.esc(org.cuId||'')}</div></td><td>${U.esc(org.eoName||'—')}<div class="ref muted">${U.esc(org.eoId||'')}</div></td><td class="ref">${U.esc(c.refs?.cmde||'—')}</td><td class="ref">${U.esc(c.refs?.guid||'—')}</td><td>${U.esc(c.detail)}</td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">Aucun contrôle ne correspond aux filtres.</td></tr>'}</tbody>`;
     const start=filtered.length?STATE.controlPage*pageSize+1:0, end=Math.min(filtered.length,(STATE.controlPage+1)*pageSize);
     $('controlPageInfo').textContent=`Lignes ${U.fmtNum(start)}–${U.fmtNum(end)} sur ${U.fmtNum(filtered.length)} · Page ${STATE.controlPage+1}/${pageCount}`;
@@ -862,5 +882,6 @@
     syncNow();
   });
 })();
+
 </script>
 </body></html>
