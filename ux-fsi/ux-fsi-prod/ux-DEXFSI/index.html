@@ -254,7 +254,7 @@
       <div class="hero-main">
         <div class="hero-overline">
           <div class="kicker">Pilotage exploitation · Portabilités entrantes</div>
-          <span class="version-chip" aria-label="Version 26 décembre 2026, itération 1">V 26.12.21. 1</span>
+          <span class="version-chip" aria-label="Version 23 décembre 2026, itération 1">V 26.12.23. 1</span>
         </div>
         <h1>Stock de cartes SIM en attente de mise à jour</h1>
         <p>Suivi temporel des entrées en attente de mise à jour SIM, des sorties après finalisation et du stock restant.</p>
@@ -267,9 +267,9 @@
         <article class="kpi in"><div class="label">Entrées</div><strong class="value" id="kpiEntries">—</strong><div class="sub">Total des entrées sur toute la période</div></article>
         <article class="kpi out"><div class="label">Sorties</div><strong class="value" id="kpiExits">—</strong><div class="sub">Total des sorties sur toute la période</div></article>
         <article class="kpi net"><div class="label">Stock à la clôture</div><strong class="value" id="kpiClosing">—</strong><div class="sub" id="kpiClosingSub">Stock restant au dernier jour</div></article>
-        <article class="kpi not-stock non-programmed"><div class="label">Non programmées</div><strong class="value" id="kpiNonProgrammed">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
+        <article class="kpi not-stock non-programmed"><div class="label">Non programmées</div><strong class="value" id="kpiNonProgrammed">—</strong><div class="sub">Lignes CU 1182900207 · hors calcul du stock</div></article>
         <article class="kpi not-stock scheduled"><div class="label">Portabilités programmées</div><strong class="value" id="kpiScheduled">—</strong><div class="sub">Futures portabilités · hors stock et flux</div></article>
-        <article class="kpi not-stock cancelled"><div class="label">Annulées</div><strong class="value" id="kpiCancelled">—</strong><div class="sub">Lignes FSI · hors calcul du stock</div></article>
+        <article class="kpi not-stock cancelled"><div class="label">Annulées</div><strong class="value" id="kpiCancelled">—</strong><div class="sub">Lignes CU 1182900207 · hors calcul du stock</div></article>
         <div class="kpi-scope" id="kpiPeriodHint">Les quatre indicateurs de stock couvrent toute la période des cycles effectivement suivis. Les portabilités programmées sont comptées séparément et restent hors stock et hors flux.</div>
       </section>
     </header>
@@ -313,7 +313,7 @@
         <div class="chart-head-tools">
           <label for="scopeType">Périmètre</label>
           <select id="scopeType" aria-label="Choisir le niveau de périmètre">
-            <option value="all" selected>Tous les cycles FSI</option>
+            <option value="all" selected>Toutes les portabilités · CU 1182900207</option>
             <option value="dp">Par DP</option>
             <option value="eo">Par EO</option>
             <option value="department">Par département</option>
@@ -392,7 +392,7 @@
             <tbody><tr><td class="empty" colspan="7">En attente des données Grist.</td></tr></tbody>
           </table>
         </div>
-        <p class="info">La liste reprend les lignes FSI non finalisées, non annulées et non programmées, dont le statut indique une mise à jour en cours, dont l'état commande est InProgress ou dont l'activité correspond à l'une des deux activités d'attente reconnues. Les lignes avec activité absente ou anomale restent visibles si elles portent un signal d'attente, afin de faciliter leur contrôle.</p>
+        <p class="info">La liste reprend les lignes correspondant à CU = 1182900207, non finalisées, non annulées et non programmées, dont le statut indique une mise à jour en cours, dont l'état commande est InProgress ou dont l'activité correspond à l'une des deux activités d'attente reconnues. Les lignes avec activité absente ou anomale restent visibles si elles portent un signal d'attente, afin de faciliter leur contrôle.</p>
       </div>
     </section>
 
@@ -417,7 +417,7 @@
           </div>
           <div class="method-item method-wide">
             <strong>Statuts hors stock et cartouches dédiés</strong>
-            <p>Les lignes dont le statut contient « Non programmée », « Portabilité programmée » ou « Annulée » sont comptées dans leurs cartouches dédiés à partir du dernier instantané FSI. Les portabilités programmées correspondent à des opérations futures : leur réalisation peut produire une entrée dans le stock, une entrée et une sortie simultanées, ou un autre chemin opérationnel. Tant que le résultat réel n'est pas connu, elles ne génèrent ni entrée, ni sortie, ni présence dans le stock. Elles ne sont pas considérées comme des anomalies de données.</p>
+            <p>Les lignes dont le statut contient « Non programmée », « Portabilité programmée » ou « Annulée » sont comptées dans leurs cartouches dédiés à partir du dernier instantané de CU = 1182900207. Les portabilités programmées correspondent à des opérations futures : leur réalisation peut produire une entrée dans le stock, une entrée et une sortie simultanées, ou un autre chemin opérationnel. Tant que le résultat réel n'est pas connu, elles ne génèrent ni entrée, ni sortie, ni présence dans le stock. Elles ne sont pas considérées comme des anomalies de données.</p>
           </div>
           <div class="method-item method-wide">
             <strong>Ventilation du stock par activité</strong>
@@ -434,7 +434,7 @@
       </div>
       <div class="card-body">
         <div class="diagnostics" id="diagnostics">
-          <div class="diag"><div class="label">Lignes FSI</div><div class="value">—</div></div>
+          <div class="diag"><div class="label">Lignes CU 1182900207</div><div class="value">—</div></div>
           <div class="diag"><div class="label">Lignes éligibles</div><div class="value">—</div></div>
           <div class="diag"><div class="label">Dates d'entrée manquantes</div><div class="value">—</div></div>
           <div class="diag"><div class="label">Dates de sortie manquantes</div><div class="value">—</div></div>
@@ -443,7 +443,7 @@
         <div class="quality-actions">
           <button class="btn small" id="toggleExcludedBtn" type="button" disabled>Afficher les lignes non prises en compte</button>
           <button class="btn small" id="exportExcludedBtn" type="button" disabled>Exporter les lignes exclues en CSV</button>
-          <span class="hint" id="excludedHint">Les lignes non prises en compte sont limitées aux enregistrements FSI = TRUE.</span>
+          <span class="hint" id="excludedHint">Les lignes non prises en compte sont limitées aux enregistrements dont CU = 1182900207.</span>
         </div>
         <div class="excluded-panel" id="excludedPanel" hidden>
           <div class="excluded-filters">
@@ -475,7 +475,7 @@
     </section>
 
     <footer class="info" style="padding:0 3px 14px">
-      Source : table Grist <strong>Porta_in</strong>. Le périmètre est limité aux lignes dont la colonne <strong>FSI</strong> contient le booléen natif <strong>TRUE</strong>.
+      Source : table Grist <strong>Porta_in</strong>. Le périmètre est limité aux lignes dont la colonne <strong>CU</strong> vaut <strong>1182900207</strong>.
     </footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -503,7 +503,7 @@
         "PR1S-Remplacer PLMN du profil RRF d'une SIM"
       ],
       columns: {
-        fsi: { aliases: ["FSI", "fsi"] },
+        cu: { aliases: ["CU", "cu"] },
         status: { aliases: ["Statut détaillé", "Statut_detaille", "statut_detaille"] },
         targetDate: { aliases: ["target_date_day", "target date day", "Date portage", "date_portage"] },
         orderState: { aliases: ["etat_cmde", "Etat_cmde", "Etat commande", "order_state"] },
@@ -527,7 +527,13 @@
     const normalize = value => String(value ?? "").toLowerCase().normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
     const squash = value => normalize(value).replace(/[^a-z0-9]+/g, "");
-    const isStrictTrue = value => value === true;
+    const REQUIRED_CU = 1182900207;
+    // Accepte la valeur numérique Grist et sa représentation textuelle, sans convertir les booléens.
+    function isRequiredCU(value) {
+      if (typeof value === "number") return Number.isFinite(value) && value === REQUIRED_CU;
+      if (typeof value === "string" && value.trim() !== "") return Number(value.trim()) === REQUIRED_CU;
+      return false;
+    }
 
     /**
      * Retourne l'identité stable de l'EO. eo_id est la seule clé de regroupement ;
@@ -745,10 +751,10 @@
       }
       resolveColumns(keys);
 
-      const missing = ["fsi", "status", "targetDate", "orderState"].filter(role => !COLS[role]);
+      const missing = ["cu", "status", "targetDate", "orderState"].filter(role => !COLS[role]);
       if (missing.length) {
         const labels = missing.map(role => ({
-          fsi: "FSI", status: "Statut détaillé", targetDate: "target_date_day", orderState: "etat_cmde"
+          cu: "CU", status: "Statut détaillé", targetDate: "target_date_day", orderState: "etat_cmde"
         })[role]);
         throw new Error(`Colonnes obligatoires introuvables : ${labels.join(", ")}. Colonnes reçues : ${keys.join(", ")}`);
       }
@@ -758,8 +764,9 @@
         for (const key of keys) row[key] = raw[key][index];
         return row;
       });
-      // Règle héritée du modèle de suivi : seul le booléen natif TRUE est retenu.
-      ROWS = allRows.filter(row => row[COLS.fsi] === true);
+      // Seules les lignes rattachées à l'unité CU cible sont exploitées.
+      // Aucun champ historique de périmètre n'est nécessaire à l'interface.
+      ROWS = allRows.filter(row => isRequiredCU(row[COLS.cu]));
       // Index construit sur le périmètre réellement exploité par l'interface.
       rebuildEONameIndex(ROWS);
       return ROWS;
@@ -1472,7 +1479,7 @@
           isPending: statusKind === "" && !isFinalized && isPendingSignal
         };
       })
-        // La liste d'alerte part des lignes FSI brutes, pas seulement des cycles
+        // La liste d'alerte part des lignes CU cibles brutes, pas seulement des cycles
         // intégrés au stock : une activité absente/anomale reste donc visible.
         .filter(item => item.isPending && item.entryDate && item.entryDate <= today
           && item.waitingDays > LONG_WAIT_THRESHOLD_DAYS)
@@ -1538,7 +1545,7 @@
     function renderQuality() {
       const q = QUALITY;
       const cards = [
-        ["Lignes FSI", q.sourceRows || 0],
+        ["Lignes CU 1182900207", q.sourceRows || 0],
         ["Cycles reconstitués", q.included || 0],
         ["Lignes non prises en compte", q.excluded || 0],
         ["Activités anomales", q.anomalousActivity || 0],
@@ -1567,7 +1574,7 @@
 
       const details = [
         `Table : ${CONFIG.tableId}`,
-        `FSI : ${COLS.fsi || "introuvable"}`,
+        `CU : ${COLS.cu || "introuvable"} (valeur attendue : ${REQUIRED_CU})`, 
         `Statut : ${COLS.status || "introuvable"}`,
         `target_date_day : ${COLS.targetDate || "introuvable"}`,
         `État commande : ${COLS.orderState || "introuvable"}`,
@@ -1626,7 +1633,7 @@
       if (knownReasons.includes(previousReason)) reasonSelect.value = previousReason;
 
       const filtered = getFilteredExcludedRows();
-      $("excludedHint").textContent = `${formatNumber(EXCLUDED_ROWS.length)} ligne(s) FSI non prises en compte · ${formatNumber(filtered.length)} après filtres.`;
+      $("excludedHint").textContent = `${formatNumber(EXCLUDED_ROWS.length)} ligne(s) CU 1182900207 non prises en compte · ${formatNumber(filtered.length)} après filtres.`;
       if (!filtered.length) {
         tbody.innerHTML = '<tr><td class="empty" colspan="9">Aucune ligne non prise en compte pour ces filtres.</td></tr>';
         $("excludedTableHint").textContent = "Les modifications sont enregistrées dans Porta_in après clic sur Enregistrer.";
@@ -1735,7 +1742,7 @@
     }
 
     /**
-     * Résumé des KPI sur toute la période disponible des données FSI.
+     * Résumé des KPI sur toute la période disponible des lignes CU 1182900207.
      * Ne dépend jamais de la plage de dates utilisée pour la visualisation.
      */
     function summarizeWholePeriod() {
@@ -1864,7 +1871,7 @@
     function getScopeSelection() {
       const type = $("scopeType").value || "all";
       const value = $("scopeValue").value || "";
-      const labels = { all: "Tous les cycles FSI", dp: "DP", eo: "EO", department: "Département" };
+      const labels = { all: "Toutes les portabilités · CU 1182900207", dp: "DP", eo: "EO", department: "Département" };
       let cycles = LIFECYCLES;
       let selectionLabel = labels[type] || labels.all;
 
@@ -1999,7 +2006,7 @@
         $("allPeriodBtn").disabled = LIFECYCLES.length === 0;
         render();
         $("syncState").textContent = `Synchronisé · ${lastSync.toLocaleTimeString("fr-FR")}`;
-        toast(`Synchronisation terminée · ${formatNumber(ROWS.length)} ligne(s) FSI · ${formatNumber(LIFECYCLES.length)} cycle(s) de stock reconstitué(s).`);
+        toast(`Synchronisation terminée · ${formatNumber(ROWS.length)} ligne(s) CU 1182900207 · ${formatNumber(LIFECYCLES.length)} cycle(s) de stock reconstitué(s).`);
       } catch (error) {
         console.error("Échec de synchronisation Grist", error);
         ROWS = [];

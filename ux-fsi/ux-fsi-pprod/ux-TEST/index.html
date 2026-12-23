@@ -31,8 +31,7 @@
 
   <section id="panel-synthese" class="tab-panel active" role="tabpanel">
     <div class="toolbar" aria-label="Filtres du périmètre">
-      <label>Communauté utilisatrice<select id="filterCU"><option value="">Toutes les CU</option></select></label>
-      <label id="filterDPWrap" class="hidden">Direction / DP<select id="filterDP"><option value="">Toutes les DP</option></select></label>
+      <label>Communauté utilisatrice / DP<select id="filterCU"><option value="">Toutes les CU / DP</option></select></label>
       <label>Entité organisationnelle<select id="filterEO"><option value="">Toutes les EO</option></select></label>
       <button class="btn" id="resetFilters" type="button">Réinitialiser</button>
       <span class="hint" id="scopeInfo">Périmètre : ensemble du RRF</span>
@@ -64,12 +63,13 @@
         </div>
         <div id="timeline"><div class="empty">Synchronisation des données…</div></div>
         <div class="legend" id="timelineLegend"><span class="legend-item"><i class="dot" style="background:#000091"></i>Valeur de l'indicateur sélectionné</span></div>
-        <p class="foot">Le filtre FSI agit sur le graphique. Le tableau conserve toujours les trois ventilations. Le total inclut les lignes dont le statut FSI n'est pas renseigné ; celles-ci ne sont classées ni FSI ni hors FSI et sont signalées dans les contrôles.</p>
+        <p class="foot">Avec « Tout le RRF », le graphique affiche trois courbes : Total RRF, FSI et hors FSI. Le Total comprend aussi les lignes dont la classification FSI reste inconnue après rapprochement.</p>
       </div>
     </section>
     <section class="card">
-      <div class="card-head"><div><h2>Indicateurs du déploiement par périmètre</h2><p>Volumes sur l'ensemble de la période disponible, ventilés en Total, FSI et hors FSI.</p></div></div>
+      <div class="card-head"><div><h2>Indicateurs du déploiement par périmètre</h2><p>Volumes sur l'ensemble de la période disponible, ventilés en Total, FSI, hors FSI et classification FSI indisponible.</p></div></div>
       <div class="table-scroll" id="metricSummaryTable"><div class="empty">Synchronisation des données…</div></div>
+      <p class="foot">« FSI non renseigné » désigne les lignes pour lesquelles la classification FSI est vide ou non reconnue. Pour une activation, l’interface reprend d’abord la classification de la commande d’origine lorsqu’elle existe ; pour une portabilité, elle reprend celle de l’activation associée. Si aucune classification exploitable n’est disponible après ces rapprochements, la ligne reste dans le Total RRF, mais n’est classée ni FSI ni hors FSI.</p>
     </section>
     <section class="card">
       <div class="card-head"><div><h2>Statut des portabilités prévues</h2><p>Une SIM est comptée une seule fois selon sa dernière tentative connue. Les tentatives annulées sont exclues.</p></div></div>
@@ -104,7 +104,7 @@
   const UXT = window.UXT = window.UXT || {};
   UXT.CONFIG = Object.freeze({
     tables: { activations: 'Activations', orders: 'Orders', porta: 'Porta_in' },
-    version: 'UX-TEST · V 26.12.23. 3',
+    version: 'UX-TEST · V 26.12.23. 4',
     specialCuId: '1182900207',
     specialCuName: 'ST'
   });
@@ -502,6 +502,13 @@
     if(fsiScope==='outside') return record.fsi===false;
     return true;
   }
+  function niceTickStep(maxValue) {
+    const raw = Math.max(1, maxValue / 5);
+    const power = Math.pow(10, Math.floor(Math.log10(raw)));
+    const fraction = raw / power;
+    const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+    return Math.max(1, nice * power);
+  }
   function renderTimeline(model, scope, options) {
     const metric = options.metric || 'ordered';
     const fsiScope = options.fsiScope || 'all';
@@ -509,9 +516,8 @@
     const cumulative = options.cumulative !== false;
     const height = Math.max(260,Math.min(1200,Number(options.height)||480));
     const allRecords = scopedRecords(model,scope,metric).filter(r=>r.date);
-    const selected = allRecords.filter(r=>fsiValue(r,fsiScope));
     if(!allRecords.length) return '<div class="empty">Aucune date exploitable pour cet indicateur sur le périmètre sélectionné.</div>';
-    if(!selected.length) return '<div class="empty">Aucune donnée classée dans ce périmètre FSI pour cet indicateur.</div>';
+
     const grouped = new Map();
     const ensure = date => {
       const d=bucketDate(date,granularity), key=U.dayKey(d);
@@ -529,33 +535,74 @@
       const key=U.dayKey(d), source=grouped.get(key)||{date:new Date(d),total:0,fsi:0,outside:0,unknown:0};
       rows.push({...source});
     }
-    const keys=['total','fsi','outside'];
-    let sums={total:0,fsi:0,outside:0};
-    for(const row of rows){for(const k of keys)sums[k]+=row[k];if(cumulative)for(const k of keys)row[k]=sums[k];}
-    const displayedKey=fsiScope==='fsi'?'fsi':fsiScope==='outside'?'outside':'total';
-    const max=Math.max(1,...rows.map(r=>r[displayedKey]));
-    const W=Math.max(900,rows.length*72+100),H=height,left=68,right=26,top=24,bottom=granularity==='day'?74:62,pw=W-left-right,ph=H-top-bottom;
+
+    const keys=['total','fsi','outside','unknown'];
+    let sums={total:0,fsi:0,outside:0,unknown:0};
+    for(const row of rows){
+      if(cumulative){
+        for(const k of keys){sums[k]+=row[k];row[k]=sums[k];}
+      }
+    }
+
+    const series = fsiScope==='all'
+      ? [
+          {key:'total',label:'Total RRF',color:'#000091'},
+          {key:'fsi',label:'FSI',color:'#6A6AF5'},
+          {key:'outside',label:'Hors FSI',color:'#18753C'}
+        ]
+      : fsiScope==='fsi'
+        ? [{key:'fsi',label:'FSI',color:'#6A6AF5'}]
+        : [{key:'outside',label:'Hors FSI',color:'#18753C'}];
+
+    const maxObserved=Math.max(0,...rows.flatMap(r=>series.map(s=>r[s.key]||0)));
+    const step=niceTickStep(maxObserved||5);
+    const axisMax=Math.max(step,Math.ceil(maxObserved/step)*step,maxObserved===0?5:0);
+    const W=Math.max(900,rows.length*72+100),H=height,left=72,right=28,top=30,bottom=granularity==='day'?76:64,pw=W-left-right,ph=H-top-bottom;
     const x=i=>left+(rows.length<=1?pw/2:i*pw/(rows.length-1));
-    const y=v=>top+ph-(v/max)*ph;
-    const ticks=5;
+    const y=v=>top+ph-(v/axisMax)*ph;
     const metricLabel=METRICS.find(m=>m.key===metric)?.label||metric;
     const scopeLabel=fsiScope==='fsi'?'FSI':fsiScope==='outside'?'Hors FSI':'Total RRF';
     let svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${U.esc(metricLabel)} · ${U.esc(scopeLabel)} · ${cumulative?'cumulé':'par période'}">`;
-    for(let i=0;i<=ticks;i++){
-      const value=max*i/ticks,yy=y(value);
-      svg+=`<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-10}" y="${yy+4}" text-anchor="end" font-size="11" fill="#526078">${U.fmtNum(value)}</text>`;
+    for(let value=0;value<=axisMax+step/100;value+=step){
+      const yy=y(value);
+      svg+=`<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-11}" y="${yy+4}" text-anchor="end" font-size="11" fill="#526078">${U.fmtNum(value)}</text>`;
     }
-    const values=rows.map(r=>r[displayedKey]);
-    const points=rows.map((r,i)=>`${x(i)},${y(r[displayedKey])}`).join(' ');
-    const color=colors[fsiScope];
-    svg+=`<polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+    // Les courbes Total, FSI et hors FSI sont séparées lorsque « Tout le RRF » est choisi.
+    // Les valeurs non classées FSI restent incluses dans Total, sans être artificiellement
+    // affectées à l'une des deux sous-populations.
+    for(const s of series){
+      const points=rows.map((r,i)=>`${x(i)},${y(r[s.key]||0)}`).join(' ');
+      svg+=`<polyline points="${points}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+
     rows.forEach((r,i)=>{
       const period=r.date.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
-      const tooltip=`${period}\n${metricLabel}\n${cumulative?'Cumulé':'Période'} · ${scopeLabel} : ${U.fmtNum(r[displayedKey])}\nTotal : ${U.fmtNum(r.total)}\nFSI : ${U.fmtNum(r.fsi)}\nHors FSI : ${U.fmtNum(r.outside)}${r.unknown?`\nFSI non renseigné : ${U.fmtNum(r.unknown)}`:''}`;
-      svg+=`<circle class="chart-point" cx="${x(i)}" cy="${y(r[displayedKey])}" r="5" fill="${color}"><title>${U.esc(tooltip)}</title></circle>`;
+      const tooltip=`${period}\n${metricLabel}\n${cumulative?'Cumulé':'Par période'}\nTotal RRF : ${U.fmtNum(r.total)}\nFSI : ${U.fmtNum(r.fsi)}\nHors FSI : ${U.fmtNum(r.outside)}\nFSI non renseigné : ${U.fmtNum(r.unknown)}`;
+      const points=series.map(s=>({series:s,value:r[s.key]||0,py:y(r[s.key]||0)}));
+      points.forEach(p=>{
+        svg+=`<circle class="chart-point" cx="${x(i)}" cy="${p.py}" r="4.5" fill="${p.series.color}"><title>${U.esc(`${tooltip}\n${p.series.label} : ${U.fmtNum(p.value)}`)}</title></circle>`;
+      });
+      // Étiquettes visibles sur les points non nuls. Si les séries sont proches,
+      // les libellés sont décalés verticalement afin de rester lisibles.
+      let previousLabelY=-Infinity;
+      points.filter(p=>p.value>0).sort((a,b)=>a.py-b.py).forEach(p=>{
+        let labelY=p.py-10;
+        if(labelY-previousLabelY<13) labelY=previousLabelY+13;
+        if(labelY>H-bottom+18) labelY=p.py+16;
+        previousLabelY=labelY;
+        svg+=`<text x="${x(i)}" y="${labelY}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${p.series.color}" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">${U.fmtNum(p.value)}</text>`;
+      });
     });
-    const step=Math.max(1,Math.ceil(rows.length/16));
-    rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1){const label=bucketLabel(r.date,granularity);svg+=`<text x="${x(i)}" y="${H-30}" text-anchor="middle" font-size="11" fill="#344054">${U.esc(label)}</text>`;if(granularity==='week'&&r.date.getMonth()===0&&r.date.getDate()<=7)svg+=`<text x="${x(i)}" y="${H-13}" text-anchor="middle" font-size="9" fill="#667085">${r.date.getFullYear()}</text>`;}});
+
+    const labelStep=Math.max(1,Math.ceil(rows.length/18));
+    rows.forEach((r,i)=>{
+      if(i%labelStep===0||i===rows.length-1){
+        const label=bucketLabel(r.date,granularity);
+        svg+=`<text x="${x(i)}" y="${H-30}" text-anchor="middle" font-size="11" fill="#344054">${U.esc(label)}</text>`;
+        if(granularity==='week'&&r.date.getMonth()===0&&r.date.getDate()<=7)svg+=`<text x="${x(i)}" y="${H-13}" text-anchor="middle" font-size="9" fill="#667085">${r.date.getFullYear()}</text>`;
+      }
+    });
     svg+='</svg>';
     return `<div class="chart-scroll">${svg}</div>`;
   }
@@ -623,15 +670,25 @@
     if(!MODEL) return;
     const dirs=orgDirectory(MODEL);
     const orgs=[...MODEL.activations,...MODEL.ordersDistinct].map(x=>resolveOrg(x.org,dirs));
-    const cuOptions=[...dirs.cu.entries()].map(([value,label])=>({value,label:`${label} · ${value}`})).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
-    selectOptions($('filterCU'),cuOptions,'Toutes les CU',STATE.cu);
-    if(STATE.cu && !dirs.cu.has(STATE.cu)) STATE.cu='';
-    const isST=STATE.cu===CU_SPECIAL;
-    $('filterDPWrap').classList.toggle('hidden',!isST);
-    const dpOpts=U.unique(orgs.filter(o=>!STATE.cu||o.cuId===STATE.cu).filter(o=>isST).map(o=>o.dp)).map(v=>({value:v,label:v}));
-    if(!isST) STATE.dp=''; else if(STATE.dp&&!dpOpts.some(x=>x.value===STATE.dp)) STATE.dp='';
-    selectOptions($('filterDP'),dpOpts,'Toutes les DP',STATE.dp);
-    const eoOpts=U.unique(orgs.filter(o=>(!STATE.cu||o.cuId===STATE.cu)&&(!STATE.dp||o.dp===STATE.dp)).map(o=>o.eoId).filter(Boolean)).map(id=>({value:id,label:`${dirs.eo.get(id)||`EO ${id}`} · ${id}`}));
+    const cuEntries=[...dirs.cu.entries()]
+      .map(([value,label])=>({value,label}))
+      .sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+    const dpEntries=U.unique(orgs.filter(o=>o.cuId===CU_SPECIAL).map(o=>o.dp));
+    const optionParts=['<option value="">Toutes les CU / DP</option>','<optgroup label="Communautés utilisatrices">'];
+    optionParts.push(...cuEntries.map(e=>`<option value="cu::${U.esc(e.value)}">${U.esc(e.label)}</option>`));
+    optionParts.push('</optgroup>');
+    if(dpEntries.length){
+      optionParts.push('<optgroup label="CU ST · Directions / DP">');
+      optionParts.push(...dpEntries.map(dp=>`<option value="dp::${encodeURIComponent(dp)}">DP · ${U.esc(dp)}</option>`));
+      optionParts.push('</optgroup>');
+    }
+    $('filterCU').innerHTML=optionParts.join('');
+    const selectedFilter=STATE.dp?`dp::${encodeURIComponent(STATE.dp)}`:(STATE.cu?`cu::${STATE.cu}`:'');
+    if(selectedFilter && [...$('filterCU').options].some(o=>o.value===selectedFilter)) $('filterCU').value=selectedFilter;
+    else if(selectedFilter){STATE.cu='';STATE.dp='';$('filterCU').value='';}
+
+    const eoOpts=U.unique(orgs.filter(o=>(!STATE.cu||o.cuId===STATE.cu)&&(!STATE.dp||o.dp===STATE.dp)).map(o=>o.eoId).filter(Boolean))
+      .map(id=>({value:id,label:dirs.eo.get(id)||'EO non renseignée'}));
     if(STATE.eo&&!eoOpts.some(x=>x.value===STATE.eo)) STATE.eo='';
     selectOptions($('filterEO'),eoOpts,'Toutes les EO',STATE.eo);
   }
@@ -730,7 +787,8 @@
     $('timeline').innerHTML=UXT.charts.renderTimeline(MODEL,data.scope,{metric:STATE.metric,fsiScope:STATE.fsiScope,granularity:STATE.granularity,cumulative:STATE.cumulative,height:STATE.chartHeight});
     $('metricSelect').value=STATE.metric;$('fsiScope').value=STATE.fsiScope;$('granularity').value=STATE.granularity;$('chartHeight').value=STATE.chartHeight;
     $('cumBtn').classList.toggle('active',STATE.cumulative);$('periodBtn').classList.toggle('active',!STATE.cumulative);
-    $('timelineLegend').innerHTML=`<span class="legend-item"><i class="dot" style="background:${STATE.fsiScope==='fsi'?'#6A6AF5':STATE.fsiScope==='outside'?'#18753C':'#000091'}"></i>${U.esc(UXT.charts.METRICS.find(m=>m.key===STATE.metric)?.label||'Indicateur')} · ${STATE.fsiScope==='fsi'?'FSI':STATE.fsiScope==='outside'?'Hors FSI':'Total RRF'}</span><span class="muted">Survolez un point pour afficher le détail de la période.</span>`;
+    const legendSeries=STATE.fsiScope==='all'?[['#000091','Total RRF'],['#6A6AF5','FSI'],['#18753C','Hors FSI']]:STATE.fsiScope==='fsi'?[['#6A6AF5','FSI']]:[['#18753C','Hors FSI']];
+    $('timelineLegend').innerHTML=legendSeries.map(([color,label])=>`<span class="legend-item"><i class="dot" style="background:${color}"></i>${label}</span>`).join('')+`<span class="muted">Étiquettes = valeurs des points · Survolez un point pour le détail de la période. Le Total inclut aussi les classifications FSI non renseignées.</span>`;
   }
   function renderMetricSummary(data){$('metricSummaryTable').innerHTML=UXT.charts.renderMetricSummary(MODEL,data.scope);}
   function renderPorta(data){$('portaBreakdown').innerHTML=UXT.charts.renderPortaBreakdown(MODEL,data.scope);}
@@ -778,8 +836,7 @@
   }
   function bindEvents(){
     $('syncBtn').addEventListener('click',syncNow);
-    $('filterCU').addEventListener('change',e=>{STATE.cu=e.target.value;STATE.dp='';STATE.eo='';syncFilters();renderAll();});
-    $('filterDP').addEventListener('change',e=>{STATE.dp=e.target.value;STATE.eo='';syncFilters();renderAll();});
+    $('filterCU').addEventListener('change',e=>{const value=e.target.value||'';if(value.startsWith('dp::')){STATE.cu=CU_SPECIAL;STATE.dp=decodeURIComponent(value.slice(4));}else if(value.startsWith('cu::')){STATE.cu=value.slice(4);STATE.dp='';}else{STATE.cu='';STATE.dp='';}STATE.eo='';syncFilters();renderAll();});
     $('filterEO').addEventListener('change',e=>{STATE.eo=e.target.value;renderAll();});
     $('granularity').addEventListener('change',e=>{STATE.granularity=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});
     $('metricSelect').addEventListener('change',e=>{STATE.metric=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});

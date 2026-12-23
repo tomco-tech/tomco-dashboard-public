@@ -675,7 +675,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.22. 1</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.23. 1</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -696,7 +696,7 @@
     <div id="tab-synthese" role="tabpanel" aria-labelledby="tab-button-synthese">
       <section class="card" id="dpSummaryCard">
         <div class="card-head">
-          <div><h2>Synthèse par DP</h2><span class="hint" id="dpSummaryHint">Volumes calculés sur les lignes FSI = TRUE retenues dans la branche DP FSI.</span></div>
+          <div><h2>Synthèse par DP</h2><span class="hint" id="dpSummaryHint">Volumes calculés sur les lignes dont la CU est 1182900207, après exclusion des statuts hors périmètre.</span></div>
           <div class="chart-card-actions"><button class="btn" id="copyDpSummaryPowerPoint" type="button">Copier pour PowerPoint</button></div>
         </div>
         <div class="table-scroll dp-summary-scroll">
@@ -947,7 +947,7 @@
         eoId:   { candidates: ["eo_id", "EO ID", "eo id"] },
         dp:     { candidates: ["DP", "dp"] },
         statut: { candidates: ["Statut détaillé", "Statut_detaille", "statut_detaille"] },
-        fsi:    { candidates: ["FSI", "fsi"] },
+        cu:     { candidates: ["CU", "cu"] },
         departement: { candidates: ["Département", "Departement", "departement", "department"] },
         date:   { candidates: ["target_date_day", "Date portage", "date_portage"] },
         sim:    { candidates: ["Statut SIM", "Statut_SIM"] },
@@ -987,7 +987,8 @@
     const squash = value => norm(value).replace(/[^a-z0-9]+/g, "");
 
     /** Le périmètre global accepte uniquement le booléen natif TRUE de Grist. */
-    const isBooleanTrue = value => value === true;
+    const TARGET_CU = "1182900207";
+    const matchesTargetCU = value => String(value ?? "").trim().replace(/\.0$/, "") === TARGET_CU;
 
     /** Produit une date locale et refuse les composantes calendaires impossibles. */
     function createLocalDate(year, monthIndex, day, hour = 0, minute = 0, second = 0) {
@@ -1120,8 +1121,8 @@
 
     /* ---------- Résolution des colonnes ---------- */
     let COLS = {};      // rôle -> colId réel
-    let ROWS = [];      // lignes FSI = TRUE chargées depuis In_porta
-    let ORDER_ROWS = []; // commandes FSI = TRUE chargées depuis Orders
+    let ROWS = [];      // portabilités de la CU cible chargées depuis Porta_in
+    let ORDER_ROWS = []; // commandes de la CU cible chargées depuis Orders
     let ALLCOLUMNS = [];// colonnes brutes pour le détail / l'export
 
     /**
@@ -1194,8 +1195,8 @@
     const isCancelledKoRow = r => !isValidatedByEGPRow(r) && isCancelledKoValue(val(r, "statut"));
     // Catégorie exclusive utilisée par la branche ACMOSS pour le rapprochement des statuts.
     const isOtherStatusRow = r => !isValidatedByEGPRow(r) && !isCancelledKoRow(r);
-    // Branche DP FSI : ces deux familles sont exclues dès le chargement, au même titre
-    // que FSI = FALSE. Aucune vue, aucun KPI ni aucun export ne doit les réintégrer.
+    // Branche DP FSI : le périmètre est défini par CU = 1182900207.
+    // Les statuts « Annulée / KO » et « Autres statuts » restent exclus dès le chargement.
     const isExcludedFromAnalysisRow = r => isCancelledKoRow(r) || isOtherStatusRow(r);
 
     /* ---------- Connexion et synchronisation Grist ---------- */
@@ -1256,7 +1257,7 @@
       return gristApiLoadPromise;
     }
 
-    /** Charge la table Porta_in, valide sa structure, puis applique le filtre FSI strict. */
+    /** Charge Porta_in et conserve uniquement CU = 1182900207, hors statuts exclus. */
     async function loadData() {
       const api = window.grist;
       if (!api) {
@@ -1297,26 +1298,24 @@
         }
       }
       resolveCols(keys);
-      if (!COLS.fsi) {
-        throw new Error(`La colonne « FSI » est introuvable dans « ${CONFIG.gristTable} ». Colonnes reçues : ${keys.join(", ")}`);
+      if (!COLS.cu) {
+        throw new Error(`La colonne « CU » est introuvable dans « ${CONFIG.gristTable} ». Le périmètre DP FSI nécessite CU = ${TARGET_CU}. Colonnes reçues : ${keys.join(", ")}`);
       }
       if (!COLS.eoId) {
         throw new Error(`La colonne « eo_id » est introuvable dans « ${CONFIG.gristTable} ». Le regroupement fiable des EO nécessite cet identifiant. Colonnes reçues : ${keys.join(", ")}`);
       }
 
       const allRows = raw.id.map((_, i) => Object.fromEntries(keys.map(key => [key, raw[key]?.[i]])));
-      // Frontière d'analyse de la branche DP FSI :
-      // 1) seule la valeur booléenne native TRUE est conservée ;
-      // 2) les statuts « Annulée / KO » et « Autres statuts » sont ignorés.
-      // Ce filtrage intervient avant tout calcul, rendu, tableau, carte ou export,
-      // exactement comme pour les lignes dont FSI n'est pas strictement TRUE.
+      // Frontière d'analyse de la branche DP FSI : seules les lignes CU = 1182900207
+      // sont conservées ; les statuts « Annulée / KO » et « Autres statuts » restent exclus.
+      // La colonne FSI n'est ni lue ni requise.
       const analysisRows = allRows.filter(row =>
-        isBooleanTrue(val(row, "fsi")) && !isExcludedFromAnalysisRow(row)
+        matchesTargetCU(val(row, "cu")) && !isExcludedFromAnalysisRow(row)
       );
       return analysisRows;
     }
 
-    /** Charge Orders : une ligne = une commande ; quantité SIM strictement positive et FSI natif TRUE. */
+    /** Charge Orders sans dépendance à FSI ; si CU existe, limite également aux commandes de la CU cible. */
     async function loadOrdersData() {
       const api = window.grist;
       let raw;
@@ -1332,7 +1331,7 @@
       for (const key of keys) if (!Array.isArray(raw[key]) || raw[key].length !== rowCount) throw new Error(`La colonne « ${key} » de « ${CONFIG.ordersTable} » ne contient pas ${rowCount} valeurs.`);
       const findCol = candidates => candidates.map(candidate => keys.find(key => squash(key) === squash(candidate))).find(Boolean) || "";
       const cols = {
-        fsi: findCol(["FSI"]), dp: findCol(["DP"]), quantity: findCol(["nb_service_rrf", "nb service rrf"]),
+        cu: findCol(["CU", "cu"]), dp: findCol(["DP"]), quantity: findCol(["nb_service_rrf", "nb service rrf"]),
         status: findCol(["Statut commande", "statut_commande", "logistic_statut"]),
         department: findCol(["Département", "Departement", "departement", "department"]),
         eo: findCol(["cu_eo_name", "eo_name", "eo"]), eoId: findCol(["eo_id", "EO ID", "eo id"]),
@@ -1340,10 +1339,10 @@
         updateDate: findCol(["Date MaJ", "date_maj", "Date MAJ", "date maj"]),
         logisticDate: findCol(["logistic_date_statut", "Date statut logistique"])
       };
-      const missing = [["FSI",cols.fsi],["DP",cols.dp],["nb_service_rrf",cols.quantity],["Statut commande",cols.status],["Département",cols.department],["date_cmde",cols.orderDate],["Date MaJ",cols.updateDate]].filter(([,col]) => !col).map(([name]) => name);
+      const missing = [["DP",cols.dp],["nb_service_rrf",cols.quantity],["Statut commande",cols.status],["Département",cols.department],["date_cmde",cols.orderDate],["Date MaJ",cols.updateDate]].filter(([,col]) => !col).map(([name]) => name);
       if (missing.length) throw new Error(`Colonnes manquantes dans « ${CONFIG.ordersTable} » : ${missing.join(", ")}.`);
       return raw.id.map((_, i) => Object.fromEntries(keys.map(key => [key, raw[key]?.[i]])))
-        .filter(row => row[cols.fsi] === true && toFiniteNumber(row[cols.quantity]) > 0)
+        .filter(row => (!cols.cu || matchesTargetCU(row[cols.cu])) && toFiniteNumber(row[cols.quantity]) > 0)
         .map(row => {
           const status = row[cols.status];
           const normalizedStatus = squash(status);
@@ -1486,7 +1485,7 @@
       return `<span class="badge neutral">${esc(s)}</span>`;
     }
 
-    /* ---------- Périmètre (toutes FSI / DP / EO) ---------- */
+    /* ---------- Périmètre (CU cible / DP / EO) ---------- */
     function perimeterOptionsMarkup() {
       const dps = [...new Set(ROWS.map(r => String(val(r, "dp"))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
       const eosByKey = new Map();
@@ -1526,8 +1525,8 @@
     }
 
     /* ---------- KPI du périmètre DP FSI ----------
-       Les lignes exclues (FSI différent de TRUE, Annulée / KO ou Autres statuts)
-       ont déjà été retirées lors du chargement. Les compteurs portent uniquement
+       Les lignes hors CU 1182900207 et les statuts Annulée / KO ou Autres statuts
+       ont déjà été retirés lors du chargement. Les compteurs portent uniquement
        sur les lignes conservées ; les catégories métier peuvent se recouper.
     */
     function renderKpis() {
@@ -1684,7 +1683,7 @@
       const reconciliationBucket = detailDateIssueFilter ? detailDateIssueCutoffBucket : (chartSelection?.bucket || chartZoomEnd);
       const distReconciliation = metricDateReconciliation(rows, activeMetric, reconciliationBucket, $("granularity").value);
       const issueCount = distReconciliation.undatedRows.length + distReconciliation.afterCutoffRows.length;
-      $("distHint").textContent = `${rows.length.toLocaleString("fr-FR")} portabilité(s) · toutes les lignes FSI = TRUE · volumes SIM issus de Orders`;
+      $("distHint").textContent = `${rows.length.toLocaleString("fr-FR")} portabilité(s) · CU = ${TARGET_CU} · volumes SIM issus de Orders`;
       if (!rows.length && !ORDER_ROWS.length) { $("dist").innerHTML = `<div class="empty">Aucune donnée à afficher.</div>`; return; }
       const W = 1120, H = distributionChartHeight, padL = 76, padR = 28, padT = 38, padB = 112;
       const plotH = H-padT-padB, plotW = W-padL-padR, baseY = padT+plotH;
@@ -2102,7 +2101,7 @@
     function columnLabel(column) {
       const labels = {
         [COLS.eo]: "EO", [COLS.dp]: "DP", [COLS.statut]: "Statut détaillé",
-        [COLS.fsi]: "FSI", [COLS.date]: "Date de portage", [COLS.sim]: "Statut SIM",
+        [COLS.date]: "Date de portage", [COLS.sim]: "Statut SIM",
         [COLS.msisdn]: "MSISDN", [COLS.key]: "Référence", [COLS.etat]: "État"
       };
       return labels[column] || column.replace(/_/g, " ");
@@ -3097,7 +3096,7 @@
     }
     function departmentSourceRows() { return departmentDataMode === "orders" ? departmentOrderRowsAsMapRows() : ROWS; }
 
-    /** Remplit le filtre DP à partir des seules lignes FSI déjà chargées. */
+    /** Remplit le filtre DP à partir des seules lignes de la CU cible déjà chargées. */
     function fillDepartmentDPSelect() {
       const select = $("departmentMapDP");
       if (!select) return;
@@ -3122,7 +3121,7 @@
     }
 
     /**
-     * Agrège les lignes FSI par unité cartographique, EO, DP et statut détaillé.
+     * Agrège les lignes de la CU cible par unité cartographique, EO, DP et statut détaillé.
      * Les lignes avec un département non reconnu sont comptées séparément ; elles
      * ne sont jamais rattachées arbitrairement à un département ou une région.
      */
@@ -4021,7 +4020,7 @@
         </thead>
         <tbody>${rows.map(row => `<tr class="${row.total ? "total-row" : ""}"><td>${esc(row.dp)}</td>${cell(row.ordered)}${cell(row.delivered)}${cell(row.validated)}${cell(row.planned)}${cell(row.effected)}${cell(row.nok)}<td>${pct(row.nokPct)}</td>${cell(row.ok)}<td>${pct(row.okPct)}</td></tr>`).join("")}</tbody>`;
       enableDpSummaryColumnResize();
-      $("dpSummaryHint").textContent = `Données FSI = TRUE · statuts Annulée / KO et Autres statuts exclus · ${dps.length} DP · ${ORDER_ROWS.length.toLocaleString("fr-FR")} commande(s) retenue(s) dans Orders.`;
+      $("dpSummaryHint").textContent = `Données CU = ${TARGET_CU} · statuts Annulée / KO et Autres statuts exclus · ${dps.length} DP · ${ORDER_ROWS.length.toLocaleString("fr-FR")} commande(s) retenue(s) dans Orders.`;
     }
 
 
@@ -4122,7 +4121,7 @@
         </section>`;
       }).join("");
       $("ordersKanban").innerHTML = columns;
-      $("ordersBoardHint").textContent = `${visible.length} commande(s) affichée(s) · ${activeDp === "all" ? "tous les DP" : `DP ${activeDp}`} · ${windowValue === "all" ? "toute la période" : `depuis ${Number(windowValue)} jours`} · FSI = TRUE · quantités SIM strictement positives`;
+      $("ordersBoardHint").textContent = `${visible.length} commande(s) affichée(s) · ${activeDp === "all" ? "tous les DP" : `DP ${activeDp}`} · ${windowValue === "all" ? "toute la période" : `depuis ${Number(windowValue)} jours`} · quantités SIM strictement positives`;
     }
 
 
