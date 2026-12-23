@@ -93,7 +93,7 @@
       </div>
       <div class="table-scroll"><table id="controlTable" class="control-table"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
       <div class="control-pagination"><span id="controlPageInfo" class="muted">—</span><div><button class="btn" id="controlPrev" type="button" disabled>Précédent</button> <button class="btn" id="controlNext" type="button" disabled>Suivant</button></div></div>
-      <div class="card-body"><p class="foot">Les dernières tentatives sont consolidées par offer_guid. Les statuts « Annulée » sont exclus des indicateurs de portabilité. Une activation terminée avec porta_in_checked = O et sans portabilité active est signalée en priorité critique.</p></div>
+      <div class="card-body"><p class="foot">Les dernières tentatives sont consolidées par offer_guid. Les statuts « Annulée » sont exclus des indicateurs de portabilité. Une activation terminée avec porta_in_checked = O et sans aucune ligne PORTA-IN correspondante est signalée en priorité critique. La présence est vérifiée sur l’ensemble de l’historique, y compris les tentatives annulées.</p></div>
     </section>
   </section>
 </main>
@@ -104,7 +104,7 @@
   const UXT = window.UXT = window.UXT || {};
   UXT.CONFIG = Object.freeze({
     tables: { activations: 'Activations', orders: 'Orders', porta: 'Porta_in' },
-    version: 'UX-TEST · V 26.12.23. 2',
+    version: 'UX-TEST · V 26.12.23. 3',
     specialCuId: '1182900207',
     specialCuName: 'ST'
   });
@@ -113,6 +113,12 @@
   const norm = value => strip(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isEmpty = value => value == null || strip(value) === '';
   const asId = value => isEmpty(value) ? '' : strip(value).replace(/\.0$/, '');
+  // Clé technique de rapprochement des GUID : ignore casse, espaces, caractères
+  // invisibles et séparateurs usuels des UUID, sans modifier la valeur affichée.
+  const guidKey = value => asId(value).normalize('NFKC')
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[\s{}()\[\]\-‐‑‒–—―]/g, '')
+    .toLowerCase();
   const asNumber = value => {
     if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
     const n = Number(strip(value).replace(/\s/g, '').replace(',', '.'));
@@ -236,7 +242,8 @@
     const groups = new Map();
     rows.forEach((row, index) => {
       const keys = Object.keys(row); const guid = asId(get(row, keys, ['offer_guid']));
-      if (!guid) return;
+      const key = guidKey(guid);
+      if (!key) return;
       const status = statusLabel(get(row, keys, ['Statut détaillé','statut_detaille']));
       const cls = statusClass(status);
       const dateMaj = parseDate(get(row, keys, ['Date MAJ SIM','date_maj_sim']));
@@ -248,12 +255,12 @@
         ? (targetDate || selectedDate)
         : (dateMaj || activityDate || endOrderDate);
       const item = {
-        row, index, date: dateMaj, dateMaj, status, statusClass: cls,
+        row, index, guid, guidKey: key, date: dateMaj, dateMaj, status, statusClass: cls,
         eventDate, targetDate, org: rowOrg(row, keys), fsi: parseFsi(get(row, keys, ['FSI','fsi'])),
         attempts: 1
       };
-      if (!groups.has(guid)) groups.set(guid, []);
-      groups.get(guid).push(item);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
     });
     const latest = new Map();
     for (const [guid, items] of groups) {
@@ -276,6 +283,7 @@
     const activations = activationRows.map(row => {
       const keys = Object.keys(row); const org = rowOrg(row, keys);
       const guid = asId(get(row, keys, ['offer_guid']));
+      const keyGuid = guidKey(guid);
       const startRaw = get(row, keys, ['activ_start_datetime']);
       const endRaw = get(row, keys, ['activ_end_datetime']);
       const fallbackRaw = get(row, keys, ['Date activation conso','date_activation_conso']);
@@ -291,7 +299,7 @@
       const portaFlag = (flag === true || ['o','oui','true','1'].includes(flagNorm)) ? 'O'
         : (flag === false || ['n','non','false','0'].includes(flagNorm)) ? 'N' : strip(flag).toUpperCase();
       return {
-        raw: row, guid, parentOrder: asId(get(row, keys, ['parent_order_infonova_id'])), parentOrderDb: asId(get(row, keys, ['parent_order_db_id'])),
+        raw: row, guid, guidKey: keyGuid, parentOrder: asId(get(row, keys, ['parent_order_infonova_id'])), parentOrderDb: asId(get(row, keys, ['parent_order_db_id'])),
         portaPlanned: truthyO(flag), portaFlag, status, isFinished, isStatusFinished, startDate, endDate, dateConso,
         hasNativeStart: !isEmpty(startRaw), hasEnd: !isEmpty(endRaw), org,
         dateActivationLabel: labelDate(startDate), fsi: parseFsi(get(row, keys, ['FSI','fsi'])), keys
@@ -326,9 +334,9 @@
 
     const activationGroups = new Map();
     for (const a of activations) {
-      if (!a.guid) continue;
-      if (!activationGroups.has(a.guid)) activationGroups.set(a.guid, []);
-      activationGroups.get(a.guid).push(a);
+      if (!a.guidKey) continue;
+      if (!activationGroups.has(a.guidKey)) activationGroups.set(a.guidKey, []);
+      activationGroups.get(a.guidKey).push(a);
     }
     const canonicalActivations = [];
     for (const [guid, group] of activationGroups) {
@@ -344,13 +352,13 @@
       if (!activationsByOrder.has(a.parentOrder)) activationsByOrder.set(a.parentOrder, []);
       activationsByOrder.get(a.parentOrder).push(a);
     }
-    const allActivationByGuid = new Map(canonicalActivations.map(a => [a.guid,a]));
+    const allActivationByGuid = new Map(canonicalActivations.map(a => [a.guidKey,a]));
     const latestPorta = new Map();
     for (const [guid, p] of porta.latest) {
       const activation = allActivationByGuid.get(guid);
       latestPorta.set(guid, { ...p, fsi: p.fsi ?? activation?.fsi });
     }
-    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: latestPorta.get(a.guid) || null }));
+    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: latestPorta.get(a.guidKey) || null }));
     const ordersWithCounts = [...orderIndex.values()].map(o => ({ ...o, activations: activationsByOrder.get(o.cmde) || [] }));
 
     const metricRecords = [];
@@ -371,7 +379,7 @@
     const portaMetric = {scheduled:'porta_scheduled',done:'porta_done',progress:'porta_progress'};
     for (const [guid,p] of latestPorta) {
       const metric = portaMetric[p.statusClass];
-      if (metric) addMetric(metric,p.eventDate,p.fsi,1,p.org,{guid,cmde:allActivationByGuid.get(guid)?.parentOrder || ''});
+      if (metric) addMetric(metric,p.eventDate,p.fsi,1,p.org,{guid:p.guid,cmde:allActivationByGuid.get(guid)?.parentOrder || ''});
     }
 
     const controls = [];
@@ -403,12 +411,15 @@
       else if (!orderIndex.has(a.parentOrder)) addControl('Commande d’origine introuvable','error',`SIM ${a.guid} : commande ${a.parentOrder} absente de Orders.cmde.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (a.duplicateRows > 1) addControl('offer_guid en doublon dans Activations','error',`SIM ${a.guid} présente ${a.duplicateRows} fois dans Activations.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (!['O','N'].includes(a.portaFlag)) addControl('Indicateur porta_in_checked manquant ou invalide','warning',`SIM ${a.guid} : porta_in_checked vaut « ${a.portaFlag || 'vide'} » au lieu de O ou N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      const hasActivePorta = !!a.porta && a.porta.statusClass !== 'cancel';
-      if (a.portaPlanned && !hasActivePorta) {
-        if (a.isFinished || a.isStatusFinished) addControl('Activation terminée en attente de portabilité sans portabilité active','error',`SIM ${a.guid} : l'activation est terminée et porta_in_checked = O, mais aucune portabilité active n'est présente dans Porta_in (absence de ligne ou dernière tentative annulée).`,{guid:a.guid,cmde:a.parentOrder},a.org);
-        else addControl('Portabilité prévue sans portabilité active','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune portabilité active n'est présente dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      // Le contrôle de correspondance vérifie l'existence d'au moins une ligne PORTA-IN,
+      // quel que soit son statut. Une tentative annulée reste une correspondance historique ;
+      // elle est exclue des KPI, mais ne doit pas être signalée comme une ligne absente.
+      const hasPortaRow = porta.groups.has(a.guidKey);
+      if (a.portaPlanned && !hasPortaRow) {
+        if (a.isFinished || a.isStatusFinished) addControl('Activation terminée en attente de portabilité sans ligne PORTA-IN','error',`SIM ${a.guid} : l'activation est terminée et porta_in_checked = O, mais aucune ligne portant cet offer_guid n'existe dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+        else addControl('Portabilité prévue sans ligne PORTA-IN','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune ligne portant cet offer_guid n'existe dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       }
-      if (!a.portaPlanned && latestPorta.has(a.guid)) addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (!a.portaPlanned && a.porta && a.porta.statusClass !== 'cancel') addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN non annulée présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (!a.startDate) addControl('Date de démarrage d’activation absente','warning',`SIM ${a.guid} : aucune date exploitable dans activ_start_datetime ou Date activation conso.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (a.isStatusFinished && !a.endDate) addControl('Activation finalisée sans date de fin','warning',`SIM ${a.guid} : le statut SIM indique une finalisation mais activ_end_datetime est vide.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (a.fsi === null) addControl('Classification FSI de SIM introuvable','warning',`SIM ${a.guid} : classification FSI indisponible (commande non rapprochée ou champ FSI absent).`,{guid:a.guid,cmde:a.parentOrder},a.org);
@@ -417,7 +428,7 @@
       const linkedActivation = allActivationByGuid.get(guid);
       if (linkedActivation && entry.fsi !== null && entry.fsi !== undefined && linkedActivation.fsi !== null && linkedActivation.fsi !== undefined && entry.fsi !== linkedActivation.fsi)
         addControl('Incohérence de classification FSI entre ACTIVATIONS et PORTA-IN','warning',`SIM ${guid} : le champ FSI de Porta_in ne correspond pas au périmètre hérité de la commande d'origine.`,{guid,cmde:linkedActivation.parentOrder},entry.org);
-      if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${guid} présente dans Porta_in mais absente d’Activations.`,{guid,cmde:''},entry.org);
+      if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${entry.guid} présente dans Porta_in mais absente d’Activations.`,{guid:entry.guid,cmde:''},entry.org);
       if (!entry.dateMaj && entry.statusClass !== 'scheduled') addControl('Date MAJ SIM absente','warning',`SIM ${guid} : aucune Date MAJ SIM exploitable pour ordonner les tentatives.`,{guid,cmde:''},entry.org);
       if (['scheduled','done','progress'].includes(entry.statusClass) && !entry.eventDate) addControl('Date de portabilité absente','warning',`SIM ${guid} : le statut « ${entry.status} » ne dispose d'aucune date exploitable pour le suivi temporel.`,{guid,cmde:''},entry.org);
     }
@@ -429,7 +440,7 @@
       portaRows, portaGroups:porta.groups, latestPorta, controls, orderIndex, activationGroups, duplicatePorta:dupPorta, metricRecords
     };
   }
-  UXT.util = { strip,norm,isEmpty,asId,asNumber,truthyO,parseFsi,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
+  UXT.util = { strip,norm,isEmpty,asId,guidKey,asNumber,truthyO,parseFsi,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
   UXT.buildModel = buildModel;
 })();
 
