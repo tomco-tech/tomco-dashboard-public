@@ -5,7 +5,7 @@
 <meta name="description" content="Interface de suivi du déploiement national du RRF : commandes, activations SIM et portabilités entrantes.">
 <title>UX-TEST · Suivi du déploiement national du RRF</title>
 <style>:root{--bg:#f6f8fc;--surface:#fff;--surface2:#f8fafc;--ink:#172033;--muted:#667085;--line:#d8e0ec;--brand:#000091;--brand-soft:#eeeeff;--green:#18753c;--green-soft:#e4f3e8;--orange:#b54708;--orange-soft:#fff0dc;--red:#b42318;--red-soft:#fee4e2;--radius:14px;--purple:#6A6AF5}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Marianne,Arial,sans-serif}body{font-family:Marianne,Arial,sans-serif!important}button,input,select{font:inherit}.shell{max-width:1700px;margin:0 auto;padding:clamp(10px,1.8vw,24px)}.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:clamp(14px,1.8vw,22px);margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}.hero-main{flex:1 1 660px;min-width:0}.kicker{color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}.interface-version{display:inline-flex;margin-left:8px;padding:3px 8px;border:1px solid rgba(0,0,145,.18);border-radius:999px;color:var(--brand);background:#fff;font-size:10px;font-weight:700;letter-spacing:0;white-space:nowrap}.hero h1{font-size:22px;letter-spacing:-.03em;margin:0}.hero p{margin:5px 0 0;color:var(--muted);font-size:12px}.sync{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}.sync-state{color:var(--muted);font-size:11px;max-width:360px}.kpis{display:grid;grid-template-columns:repeat(6,minmax(125px,1fr));gap:9px;margin-top:14px}.kpi{padding:10px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;min-width:0}.kpi-label{color:var(--muted);font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.055em}.kpi-value{font-size:21px;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.kpi-note{font-size:10px;color:var(--muted);margin-top:1px}.kpi-value.done{color:var(--green)}.kpi-value.progress{color:#b54708}.kpi-value.planned{color:var(--brand)}.kpi-value.ko{color:var(--red)}.btn{height:35px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}.btn:hover{background:#f4f6fb}.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn:disabled{opacity:.55;cursor:default}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tab{padding:9px 16px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#eef2f8;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}.tab.active{background:#fff;color:var(--ink);border-bottom-color:#fff}.tab-panel{display:none}.tab-panel.active{display:block}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 15px;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}.toolbar label{display:flex;flex-direction:column;gap:4px;min-width:140px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em}.toolbar select,.toolbar input{height:35px;min-width:150px;max-width:100%;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px}.toolbar .hint{align-self:center;color:var(--muted);font-size:11px}.card{margin-bottom:15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.card-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}.card-head h2{margin:0;font-size:15px}.card-head p{margin:3px 0 0;color:var(--muted);font-size:11px}.card-body{padding:14px 16px}.section-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px}.chart-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:9px}.mode-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:#f4f6fb}.mode-switch button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}.mode-switch button.active{background:var(--brand);color:#fff}.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden}.chart-scroll svg{display:block;height:auto;max-width:none}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;margin-top:10px;color:var(--muted);font-size:11px}.legend-item{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block}.dist-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(100px,2fr) 55px 48px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f7}.dist-row:last-child{border-bottom:0}.dist-label{font-size:11px;font-weight:700;overflow-wrap:anywhere}.dist-bar-track{height:14px;border-radius:8px;background:#eef2f7;overflow:hidden}.dist-bar{height:100%;border-radius:8px;background:#98a2b3}.dist-bar.done{background:var(--green)}.dist-bar.progress{background:#E97132}.dist-bar.cancel{background:var(--red)}.dist-bar.missing{background:#6A6AF5}.dist-count{text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.dist-pct{text-align:right;color:var(--muted);font-size:10px}.table-scroll{overflow:auto;max-height:58vh}table{width:100%;border-collapse:collapse;font-size:11.5px}thead th{position:sticky;top:0;z-index:2;padding:9px 11px;background:#f1f4fa;color:#40506b;text-align:left;white-space:nowrap;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em;border-bottom:1px solid var(--line)}tbody td{padding:8px 11px;border-bottom:1px solid #eef1f7;vertical-align:middle}tbody tr:hover{background:#f8faff}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.group-row{background:#f8fafc;font-weight:800}.sub-row td:first-child{padding-left:28px}.eo-row td:first-child{padding-left:48px}.total-row{background:#eef2f8;font-weight:800}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}.badge.ok{background:var(--green-soft);color:var(--green)}.badge.progress{background:var(--orange-soft);color:var(--orange)}.badge.ko,.badge.error{background:var(--red-soft);color:var(--red)}.badge.warning{background:#fff2d6;color:#8a4b08}.badge.neutral{background:#eef2f7;color:#526078}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.foot{margin:10px 2px;color:var(--muted);font-size:10.5px}.alert{padding:10px 13px;margin-bottom:12px;border:1px solid #f1d6a8;border-radius:10px;background:#fff8e9;color:#7a4b0d;font-size:11px}.control-filters{display:flex;flex-wrap:wrap;align-items:end;gap:9px;padding:12px 15px;border-bottom:1px solid var(--line)}.control-filters label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}.control-filters select,.control-filters input{height:33px;min-width:160px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px}.control-summary{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px}.control-count{padding:7px 10px;border-radius:8px;background:#f7f8fb;border:1px solid var(--line);font-size:11px}.control-count strong{font-size:15px;margin-right:5px}.control-table td{white-space:normal;overflow-wrap:anywhere;max-width:310px}.ref{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;word-break:break-all}.status-line{display:inline-flex;gap:7px;align-items:center}.status-dot{width:7px;height:7px;border-radius:50%;background:#98a2b3}.status-dot.done{background:var(--green)}.status-dot.progress{background:#E97132}.status-dot.cancel{background:var(--red)}.toast{position:fixed;right:18px;bottom:18px;max-width:min(560px,calc(100vw - 36px));padding:11px 15px;border-radius:10px;background:#172033;color:#fff;font-size:12px;box-shadow:0 5px 24px #17203333;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.toast.show{opacity:.96}.hidden{display:none!important}.muted{color:var(--muted)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Marianne,Arial,sans-serif}body{font-family:Marianne,Arial,sans-serif!important}button,input,select{font:inherit}.shell{max-width:1700px;margin:0 auto;padding:clamp(10px,1.8vw,24px)}.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:clamp(14px,1.8vw,22px);margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}.hero-main{flex:1 1 660px;min-width:0}.kicker{color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}.interface-version{display:inline-flex;margin-left:8px;padding:3px 8px;border:1px solid rgba(0,0,145,.18);border-radius:999px;color:var(--brand);background:#fff;font-size:10px;font-weight:700;letter-spacing:0;white-space:nowrap}.hero h1{font-size:22px;letter-spacing:-.03em;margin:0}.hero p{margin:5px 0 0;color:var(--muted);font-size:12px}.sync{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}.sync-state{color:var(--muted);font-size:11px;max-width:360px}.kpis{display:grid;grid-template-columns:repeat(6,minmax(125px,1fr));gap:9px;margin-top:14px}.kpi{padding:10px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;min-width:0}.kpi-label{color:var(--muted);font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.055em}.kpi-value{font-size:21px;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.kpi-note{font-size:10px;color:var(--muted);margin-top:1px}.kpi-value.done{color:var(--green)}.kpi-value.progress{color:#b54708}.kpi-value.planned{color:var(--brand)}.kpi-value.ko{color:var(--red)}.btn{height:35px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}.btn:hover{background:#f4f6fb}.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn:disabled{opacity:.55;cursor:default}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tab{padding:9px 16px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#eef2f8;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}.tab.active{background:#fff;color:var(--ink);border-bottom-color:#fff}.tab-panel{display:none}.tab-panel.active{display:block}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 15px;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}.toolbar label{display:flex;flex-direction:column;gap:4px;min-width:140px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em}.toolbar select,.toolbar input{height:35px;min-width:150px;max-width:100%;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px}.toolbar .hint{align-self:center;color:var(--muted);font-size:11px}.card{margin-bottom:15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.card-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}.card-head h2{margin:0;font-size:15px}.card-head p{margin:3px 0 0;color:var(--muted);font-size:11px}.card-body{padding:14px 16px}.section-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px}.chart-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin-bottom:12px}.chart-toolbar label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.chart-toolbar select,.chart-toolbar input{height:35px;min-width:145px;max-width:100%;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px}.chart-toolbar input[type=number]{min-width:105px;width:112px}.timeline-card .card-body{padding:14px 18px}.timeline-card .chart-scroll{overflow:auto}.timeline-card .chart-scroll svg{display:block;max-width:none}.metric-table th:not(:first-child),.metric-table td:not(:first-child){text-align:right;white-space:nowrap}.metric-table td:first-child{min-width:290px;font-weight:700}.metric-table tr:nth-child(even){background:#fafbfe}.metric-table .total-col{font-weight:800;background:#f2f4ff}.chart-point{cursor:crosshair;stroke:#fff;stroke-width:1.5}.chart-point:hover{stroke:#172033;stroke-width:2.5}.mode-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:#f4f6fb}.mode-switch button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}.mode-switch button.active{background:var(--brand);color:#fff}.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden}.chart-scroll svg{display:block;height:auto;max-width:none}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;margin-top:10px;color:var(--muted);font-size:11px}.legend-item{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block}.dist-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(100px,2fr) 55px 48px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f7}.dist-row:last-child{border-bottom:0}.dist-label{font-size:11px;font-weight:700;overflow-wrap:anywhere}.dist-bar-track{height:14px;border-radius:8px;background:#eef2f7;overflow:hidden}.dist-bar{height:100%;border-radius:8px;background:#98a2b3}.dist-bar.done{background:var(--green)}.dist-bar.progress{background:#E97132}.dist-bar.cancel{background:var(--red)}.dist-bar.missing{background:#6A6AF5}.dist-count{text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.dist-pct{text-align:right;color:var(--muted);font-size:10px}.table-scroll{overflow:auto;max-height:58vh}table{width:100%;border-collapse:collapse;font-size:11.5px}thead th{position:sticky;top:0;z-index:2;padding:9px 11px;background:#f1f4fa;color:#40506b;text-align:left;white-space:nowrap;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em;border-bottom:1px solid var(--line)}tbody td{padding:8px 11px;border-bottom:1px solid #eef1f7;vertical-align:middle}tbody tr:hover{background:#f8faff}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.group-row{background:#f8fafc;font-weight:800}.sub-row td:first-child{padding-left:28px}.eo-row td:first-child{padding-left:48px}.total-row{background:#eef2f8;font-weight:800}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}.badge.ok{background:var(--green-soft);color:var(--green)}.badge.progress{background:var(--orange-soft);color:var(--orange)}.badge.ko,.badge.error{background:var(--red-soft);color:var(--red)}.badge.warning{background:#fff2d6;color:#8a4b08}.badge.neutral{background:#eef2f7;color:#526078}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.foot{margin:10px 2px;color:var(--muted);font-size:10.5px}.alert{padding:10px 13px;margin-bottom:12px;border:1px solid #f1d6a8;border-radius:10px;background:#fff8e9;color:#7a4b0d;font-size:11px}.control-filters{display:flex;flex-wrap:wrap;align-items:end;gap:9px;padding:12px 15px;border-bottom:1px solid var(--line)}.control-filters label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}.control-filters select,.control-filters input{height:33px;min-width:160px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px}.control-summary{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px}.control-count{padding:7px 10px;border-radius:8px;background:#f7f8fb;border:1px solid var(--line);font-size:11px}.control-count strong{font-size:15px;margin-right:5px}.control-table td{white-space:normal;overflow-wrap:anywhere;max-width:310px}.ref{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;word-break:break-all}.status-line{display:inline-flex;gap:7px;align-items:center}.status-dot{width:7px;height:7px;border-radius:50%;background:#98a2b3}.status-dot.done{background:var(--green)}.status-dot.progress{background:#E97132}.status-dot.cancel{background:var(--red)}.toast{position:fixed;right:18px;bottom:18px;max-width:min(560px,calc(100vw - 36px));padding:11px 15px;border-radius:10px;background:#172033;color:#fff;font-size:12px;box-shadow:0 5px 24px #17203333;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.toast.show{opacity:.96}.hidden{display:none!important}.muted{color:var(--muted)}
 @font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}@font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}@font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Bold.woff2') format('woff2');font-style:normal;font-weight:700 900;font-display:swap}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.section-grid{grid-template-columns:1fr}}@media(max-width:700px){.shell{padding:9px}.hero{align-items:stretch}.hero-main{flex-basis:100%}.sync{justify-content:space-between}.sync-state{flex:1 1 100%;max-width:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.kpi{padding:8px}.kpi-value{font-size:18px}.toolbar{padding:10px}.toolbar label{width:100%;flex:1 1 100%}.toolbar select{width:100%}.card-body{padding:11px}.dist-row{grid-template-columns:minmax(120px,1.2fr) minmax(55px,1.4fr) 42px}.dist-pct{display:none}.tab{padding:9px 12px}.control-filters label{width:100%}.control-filters input,.control-filters select{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
@@ -37,30 +37,44 @@
       <button class="btn" id="resetFilters" type="button">Réinitialiser</button>
       <span class="hint" id="scopeInfo">Périmètre : ensemble du RRF</span>
     </div>
-    <div class="section-grid">
-      <section class="card">
-        <div class="card-head"><div><h2>Évolution temporelle du déploiement</h2><p>Commandes et événements d’activation / portabilité selon leurs dates métier.</p></div></div>
-        <div class="card-body">
-          <div class="chart-toolbar">
-            <label class="muted" for="granularity">Pas de temps</label>
-            <select id="granularity"><option value="day">Jour</option><option value="week">Semaine</option><option value="month" selected>Mois</option></select>
-            <div class="mode-switch"><button id="cumBtn" class="active" type="button">Cumulée</button><button id="periodBtn" type="button">Par période</button></div>
-          </div>
-          <div id="timeline"><div class="empty">Synchronisation des données…</div></div>
-          <div class="legend">
-            <span class="legend-item"><i class="dot" style="background:#000091"></i>SIM commandées</span>
-            <span class="legend-item"><i class="dot" style="background:#6A6AF5"></i>Activations démarrées</span>
-            <span class="legend-item"><i class="dot" style="background:#18753C"></i>Activations terminées</span>
-            <span class="legend-item"><i class="dot" style="background:#E97132"></i>Portabilités finalisées</span>
-          </div>
-          <p class="foot">Démarrage d’activation : activ_start_datetime, avec Date activation conso en repli. Fin d’activation : activ_end_datetime. Une date manquante n’est pas estimée.</p>
+    <section class="card timeline-card">
+      <div class="card-head"><div><h2>Suivi du déploiement du RRF</h2><p>Évolution temporelle des commandes, livraisons, activations et portabilités. Les annulations de portabilité sont exclues.</p></div></div>
+      <div class="card-body">
+        <div class="chart-toolbar">
+          <label class="muted" for="metricSelect">Indicateur suivi</label>
+          <select id="metricSelect">
+            <option value="ordered">Cartes SIM commandées</option>
+            <option value="delivered">Cartes SIM livrées</option>
+            <option value="activated">Cartes SIM activées</option>
+            <option value="start_no">Activations démarrées · Hors portabilité</option>
+            <option value="finish_no">Activations terminées · Hors portabilité</option>
+            <option value="start_yes">Activations démarrées · Avec portabilité</option>
+            <option value="finish_yes">Activations terminées · Avec portabilité</option>
+            <option value="porta_scheduled">Portabilités programmées</option>
+            <option value="porta_done">Portabilités terminées</option>
+            <option value="porta_progress">Portabilités en cours</option>
+          </select>
+          <label class="muted" for="fsiScope">Périmètre FSI</label>
+          <select id="fsiScope"><option value="all">Tout le RRF</option><option value="fsi">FSI uniquement</option><option value="outside">Hors FSI uniquement</option></select>
+          <label class="muted" for="granularity">Pas de temps</label>
+          <select id="granularity"><option value="day">Jour</option><option value="week">Semaine</option><option value="month" selected>Mois</option></select>
+          <label class="muted" for="chartHeight">Hauteur du graphe (px)</label>
+          <input id="chartHeight" type="number" min="260" max="1200" step="20" value="480" inputmode="numeric" aria-label="Hauteur du graphe en pixels">
+          <div class="mode-switch"><button id="cumBtn" class="active" type="button">Cumulée</button><button id="periodBtn" type="button">Par période</button></div>
         </div>
-      </section>
-      <section class="card">
-        <div class="card-head"><div><h2>Statut des portabilités prévues</h2><p>Une SIM est comptée une seule fois, selon sa tentative la plus récemment mise à jour.</p></div></div>
-        <div class="card-body"><div id="portaBreakdown"><div class="empty">Synchronisation des données…</div></div></div>
-      </section>
-    </div>
+        <div id="timeline"><div class="empty">Synchronisation des données…</div></div>
+        <div class="legend" id="timelineLegend"><span class="legend-item"><i class="dot" style="background:#000091"></i>Valeur de l'indicateur sélectionné</span></div>
+        <p class="foot">Le filtre FSI agit sur le graphique. Le tableau conserve toujours les trois ventilations. Le total inclut les lignes dont le statut FSI n'est pas renseigné ; celles-ci ne sont classées ni FSI ni hors FSI et sont signalées dans les contrôles.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Indicateurs du déploiement par périmètre</h2><p>Volumes sur l'ensemble de la période disponible, ventilés en Total, FSI et hors FSI.</p></div></div>
+      <div class="table-scroll" id="metricSummaryTable"><div class="empty">Synchronisation des données…</div></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Statut des portabilités prévues</h2><p>Une SIM est comptée une seule fois selon sa dernière tentative connue. Les tentatives annulées sont exclues.</p></div></div>
+      <div class="card-body"><div id="portaBreakdown"><div class="empty">Synchronisation des données…</div></div></div>
+    </section>
     <section class="card">
       <div class="card-head"><div><h2>Déploiement par communauté, DP et entité</h2><p>La DP est appliquée uniquement à la CU ST (1182900207).</p></div><span class="hint" id="hierarchyHint"></span></div>
       <div class="table-scroll"><table id="hierarchyTable"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
@@ -79,7 +93,7 @@
       </div>
       <div class="table-scroll"><table id="controlTable" class="control-table"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
       <div class="control-pagination"><span id="controlPageInfo" class="muted">—</span><div><button class="btn" id="controlPrev" type="button" disabled>Précédent</button> <button class="btn" id="controlNext" type="button" disabled>Suivant</button></div></div>
-      <div class="card-body"><p class="foot">Les tentatives successives de portabilité d’une même SIM ne sont pas considérées comme des anomalies : elles sont consolidées sur la Date MAJ SIM la plus récente. Les écarts quantité / activations indiquent le volume attendu non retrouvé ; ils ne permettent pas d’identifier une SIM individuelle qui n’a pas encore été activée.</p></div>
+      <div class="card-body"><p class="foot">Les dernières tentatives sont consolidées par offer_guid. Les statuts « Annulée » sont exclus des indicateurs de portabilité. Une activation terminée avec porta_in_checked = O et sans portabilité active est signalée en priorité critique.</p></div>
     </section>
   </section>
 </main>
@@ -90,7 +104,7 @@
   const UXT = window.UXT = window.UXT || {};
   UXT.CONFIG = Object.freeze({
     tables: { activations: 'Activations', orders: 'Orders', porta: 'Porta_in' },
-    version: 'UX-TEST · V 26.12.23. 1',
+    version: 'UX-TEST · V 26.12.23. 2',
     specialCuId: '1182900207',
     specialCuName: 'ST'
   });
@@ -190,16 +204,25 @@
     return buildModel(activations, orders, porta);
   }
 
+  const parseFsi = value => {
+    if (value === true) return true;
+    if (value === false) return false;
+    const n = norm(value);
+    if (['true','vrai','oui','o','1','fsi'].includes(n)) return true;
+    if (['false','faux','non','n','0','horsfsi','nonfsi'].includes(n)) return false;
+    return null;
+  };
   const statusClass = status => {
     const n = norm(status);
-    if (n.includes('annul') || n.includes('cancel') || n.includes('ko') || n.includes('echec') || n.includes('refus')) return 'cancel';
-    if (n.includes('finalisee')) return 'done';
-    if (n.includes('encours')) return 'progress';
     if (!n) return 'unknown';
+    if (n.includes('annul') || n.includes('cancel')) return 'cancel';
+    if (['portabiliteprogrammee','portabilitesprogrammee'].includes(n)) return 'scheduled';
+    if (['portabilitesokmiseajoursimfinalisee','portabiliteokmiseajoursimfinalisee'].includes(n)) return 'done';
+    if (['portabiliteokmiseajoursimencours','portabilitesokmiseajoursimencours'].includes(n)) return 'progress';
     return 'other';
   };
   const statusLabel = status => {
-    const s = strip(status).replace(/\s+/g,' ');
+    const s = strip(status).replace(/[\r\n]+/g,' ').replace(/\s+/g,' ');
     return s || 'Statut non renseigné';
   };
   const rowOrg = (row, keys) => ({
@@ -214,8 +237,21 @@
     rows.forEach((row, index) => {
       const keys = Object.keys(row); const guid = asId(get(row, keys, ['offer_guid']));
       if (!guid) return;
-      const date = parseDate(get(row, keys, ['Date MAJ SIM','date_maj_sim']));
-      const item = { row, index, date, status: statusLabel(get(row, keys, ['Statut détaillé','statut_detaille'])), statusClass: statusClass(get(row, keys, ['Statut détaillé','statut_detaille'])), org: rowOrg(row, keys), targetDate: parseDate(get(row, keys, ['target_date_day'])), dateMaj: date };
+      const status = statusLabel(get(row, keys, ['Statut détaillé','statut_detaille']));
+      const cls = statusClass(status);
+      const dateMaj = parseDate(get(row, keys, ['Date MAJ SIM','date_maj_sim']));
+      const targetDate = parseDate(get(row, keys, ['target_date_day']));
+      const selectedDate = parseDate(get(row, keys, ['selected_date']));
+      const activityDate = parseDate(get(row, keys, ['activity_start_time']));
+      const endOrderDate = parseDate(get(row, keys, ['date_fin_cmde']));
+      const eventDate = cls === 'scheduled'
+        ? (targetDate || selectedDate)
+        : (dateMaj || activityDate || endOrderDate);
+      const item = {
+        row, index, date: dateMaj, dateMaj, status, statusClass: cls,
+        eventDate, targetDate, org: rowOrg(row, keys), fsi: parseFsi(get(row, keys, ['FSI','fsi'])),
+        attempts: 1
+      };
       if (!groups.has(guid)) groups.set(guid, []);
       groups.get(guid).push(item);
     });
@@ -245,20 +281,40 @@
       const fallbackRaw = get(row, keys, ['Date activation conso','date_activation_conso']);
       const startDate = parseDate(startRaw) || parseDate(fallbackRaw);
       const endDate = parseDate(endRaw);
+      const dateConso = parseDate(fallbackRaw);
       const status = statusLabel(get(row, keys, ['Statut SIM','statut_sim']));
-      const isFinished = norm(status).includes('finalisee') || norm(status) === 'ok';
+      const statusNorm = norm(status);
+      const isFinished = !!endDate;
+      const isStatusFinished = statusNorm.includes('finalisee') || statusNorm === 'ok';
+      const flag = get(row, keys, ['porta_in_checked']);
+      const flagNorm = norm(flag);
+      const portaFlag = (flag === true || ['o','oui','true','1'].includes(flagNorm)) ? 'O'
+        : (flag === false || ['n','non','false','0'].includes(flagNorm)) ? 'N' : strip(flag).toUpperCase();
       return {
         raw: row, guid, parentOrder: asId(get(row, keys, ['parent_order_infonova_id'])), parentOrderDb: asId(get(row, keys, ['parent_order_db_id'])),
-        portaPlanned: truthyO(get(row, keys, ['porta_in_checked'])), portaFlag: (() => { const v=get(row, keys, ['porta_in_checked']); const n=norm(v); return (v===true||n==='o'||n==='oui'||n==='true'||n==='1')?'O':(v===false||n==='n'||n==='non'||n==='false'||n==='0')?'N':strip(v).toUpperCase(); })(),
-        status, isFinished, startDate, endDate, hasNativeStart: !isEmpty(startRaw), hasEnd: !isEmpty(endRaw),
-        dateConso: parseDate(fallbackRaw), org, dateActivationLabel: labelDate(startDate), keys
+        portaPlanned: truthyO(flag), portaFlag, status, isFinished, isStatusFinished, startDate, endDate, dateConso,
+        hasNativeStart: !isEmpty(startRaw), hasEnd: !isEmpty(endRaw), org,
+        dateActivationLabel: labelDate(startDate), fsi: parseFsi(get(row, keys, ['FSI','fsi'])), keys
       };
     });
+
     const orders = orderRows.map(row => {
       const keys = Object.keys(row); const org = rowOrg(row, keys);
       const cmde = asId(get(row, keys, ['cmde']));
-      return { raw:row, cmde, quantity: Math.max(0, asNumber(get(row, keys, ['nb_service_rrf']))), orderDate: parseDate(get(row, keys, ['date_cmde'])), updateDate: parseDate(get(row, keys, ['Date Maj','Date MaJ','date_maj'])), status: strip(get(row, keys, ['Statut commande','logistic_statut'])), org, keys };
+      const quantity = Math.max(0, asNumber(get(row, keys, ['nb_service_rrf'])));
+      const status = strip(get(row, keys, ['Statut commande','logistic_statut','etat_cmde']));
+      const logisticStatus = norm(get(row, keys, ['logistic_statut']));
+      const statusAll = norm([status,get(row,keys,['etat_cmde']),get(row,keys,['logistic_statut'])].join(' '));
+      const isRejected = statusAll.includes('rejet') || statusAll.includes('reject');
+      const isDelivered = truthyO(get(row, keys, ['Livrée','livree'])) || statusAll.includes('livree') || logisticStatus === 'delivered';
+      return {
+        raw:row, cmde, quantity, orderDate:parseDate(get(row, keys, ['date_cmde'])),
+        deliveryDate:parseDate(get(row, keys, ['logistic_date_statut'])) || parseDate(get(row,keys,['Date Maj','Date MaJ','date_maj'])) || parseDate(get(row,keys,['date_fin_cmde'])),
+        updateDate:parseDate(get(row, keys, ['Date Maj','Date MaJ','date_maj'])),
+        status, isRejected, isDelivered, fsi:parseFsi(get(row,keys,['FSI','fsi'])), org, keys
+      };
     }).filter(o => o.cmde && o.quantity > 0);
+
     const porta = latestPortaRows(portaRows);
     const orderGroups = new Map();
     orders.forEach(o => { if (!o.cmde) return; if (!orderGroups.has(o.cmde)) orderGroups.set(o.cmde, []); orderGroups.get(o.cmde).push(o); });
@@ -267,6 +323,7 @@
       group.sort((a,b) => dateSort(a.updateDate,b.updateDate));
       orderIndex.set(cmde, { ...group[group.length - 1], duplicateRows: group.length, allRows: group });
     }
+
     const activationGroups = new Map();
     for (const a of activations) {
       if (!a.guid) continue;
@@ -276,7 +333,10 @@
     const canonicalActivations = [];
     for (const [guid, group] of activationGroups) {
       group.sort((a,b) => dateSort(a.startDate || a.endDate,b.startDate || b.endDate));
-      canonicalActivations.push({ ...group[group.length - 1], duplicateRows: group.length, allRows:group });
+      const selected = { ...group[group.length - 1], duplicateRows: group.length, allRows:group };
+      const parent = orderIndex.get(selected.parentOrder);
+      selected.fsi = parent?.fsi ?? selected.fsi;
+      canonicalActivations.push(selected);
     }
     const activationsByOrder = new Map();
     for (const a of canonicalActivations) {
@@ -285,18 +345,46 @@
       activationsByOrder.get(a.parentOrder).push(a);
     }
     const allActivationByGuid = new Map(canonicalActivations.map(a => [a.guid,a]));
-    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: porta.latest.get(a.guid) || null }));
+    const latestPorta = new Map();
+    for (const [guid, p] of porta.latest) {
+      const activation = allActivationByGuid.get(guid);
+      latestPorta.set(guid, { ...p, fsi: p.fsi ?? activation?.fsi });
+    }
+    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: latestPorta.get(a.guid) || null }));
     const ordersWithCounts = [...orderIndex.values()].map(o => ({ ...o, activations: activationsByOrder.get(o.cmde) || [] }));
+
+    const metricRecords = [];
+    const addMetric = (metric,date,fsi,value,org,refs={}) => metricRecords.push({metric,date,fsi,value,org,refs});
+    for (const o of orderIndex.values()) {
+      if (o.isRejected) continue;
+      addMetric('ordered',o.orderDate,o.fsi,o.quantity,o.org,{cmde:o.cmde});
+      if (o.isDelivered) addMetric('delivered',o.deliveryDate,o.fsi,o.quantity,o.org,{cmde:o.cmde});
+    }
+    for (const a of enrichedActivations) {
+      const refs = {guid:a.guid,cmde:a.parentOrder};
+      addMetric('activated',a.dateConso || a.startDate || a.endDate,a.fsi,1,a.org,refs);
+      if (a.startDate && a.portaFlag === 'N') addMetric('start_no',a.startDate,a.fsi,1,a.org,refs);
+      if (a.startDate && a.portaFlag === 'O') addMetric('start_yes',a.startDate,a.fsi,1,a.org,refs);
+      if (a.endDate && a.portaFlag === 'N') addMetric('finish_no',a.endDate,a.fsi,1,a.org,refs);
+      if (a.endDate && a.portaFlag === 'O') addMetric('finish_yes',a.endDate,a.fsi,1,a.org,refs);
+    }
+    const portaMetric = {scheduled:'porta_scheduled',done:'porta_done',progress:'porta_progress'};
+    for (const [guid,p] of latestPorta) {
+      const metric = portaMetric[p.statusClass];
+      if (metric) addMetric(metric,p.eventDate,p.fsi,1,p.org,{guid,cmde:allActivationByGuid.get(guid)?.parentOrder || ''});
+    }
 
     const controls = [];
     const addControl = (type,severity,detail,refs,org={}) => controls.push({ type,severity,detail,refs,org });
-    // Commands not linked to any activated SIM and quantity gaps.
     for (const o of ordersWithCounts) {
+      if (o.isRejected) continue;
       const n = o.activations.length;
       if (!n) addControl('Commande sans activation','warning',`Commande ${o.cmde} : aucune SIM rattachée. ${fmtNum(o.quantity)} SIM attendue(s).`,{cmde:o.cmde},o.org);
       else if (n < o.quantity) addControl('Écart quantité commande / activations','warning',`Commande ${o.cmde} : ${fmtNum(o.quantity)} SIM commandée(s), ${fmtNum(n)} SIM activée(s), écart ${fmtNum(o.quantity-n)}.`,{cmde:o.cmde},o.org);
       if (n > o.quantity) addControl('Activations supérieures à la commande','warning',`Commande ${o.cmde} : ${fmtNum(n)} SIM activée(s) pour ${fmtNum(o.quantity)} SIM commandée(s).`,{cmde:o.cmde},o.org);
       if (o.duplicateRows > 1) addControl('Commande cmde en doublon','error',`La commande ${o.cmde} apparaît ${o.duplicateRows} fois dans Orders.`,{cmde:o.cmde},o.org);
+      if (o.isDelivered && !o.deliveryDate) addControl('Commande livrée sans date de livraison','warning',`Commande ${o.cmde} : statut livrée mais aucune date de livraison exploitable.`,{cmde:o.cmde},o.org);
+      if (o.fsi === null) addControl('Classification FSI de commande absente','warning',`Commande ${o.cmde} : impossible de déterminer si elle relève du périmètre FSI.`,{cmde:o.cmde},o.org);
     }
     for (const raw of activationRows) {
       const rawKeys = Object.keys(raw), guid = asId(get(raw, rawKeys, ['offer_guid']));
@@ -307,7 +395,7 @@
       if (!cmde && asNumber(get(raw,rawKeys,['nb_service_rrf'])) > 0) addControl('Commande sans cmde','error','Une ligne ORDERS avec des SIM RRF ne possède pas de numéro cmde.',{},rowOrg(raw,rawKeys));
     }
     for (const raw of portaRows) {
-      const rawKeys = Object.keys(raw), guid = asId(get(raw,rawKeys,['offer_guid']));
+      const rawKeys = Object.keys(raw), guid = asId(get(raw, rawKeys, ['offer_guid']));
       if (!guid) addControl('Portabilité sans offer_guid','error','Une ligne PORTA-IN ne possède pas d’identifiant SIM offer_guid.',{},rowOrg(raw,rawKeys));
     }
     for (const a of canonicalActivations) {
@@ -315,31 +403,33 @@
       else if (!orderIndex.has(a.parentOrder)) addControl('Commande d’origine introuvable','error',`SIM ${a.guid} : commande ${a.parentOrder} absente de Orders.cmde.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (a.duplicateRows > 1) addControl('offer_guid en doublon dans Activations','error',`SIM ${a.guid} présente ${a.duplicateRows} fois dans Activations.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       if (!['O','N'].includes(a.portaFlag)) addControl('Indicateur porta_in_checked manquant ou invalide','warning',`SIM ${a.guid} : porta_in_checked vaut « ${a.portaFlag || 'vide'} » au lieu de O ou N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      if (a.portaPlanned && !porta.latest.has(a.guid)) addControl('Portabilité prévue sans ligne PORTA-IN','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune ligne correspondante dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      if (!a.portaPlanned && porta.latest.has(a.guid)) addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      if (!a.startDate) addControl('Date de démarrage d’activation absente','warning',`SIM ${a.guid} : aucune date exploitable dans activ_start_datetime ou Date activation conso.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-      if (a.isFinished && !a.endDate) addControl('Activation finalisée sans date de fin','warning',`SIM ${a.guid} : Statut SIM indique une finalisation mais activ_end_datetime est vide.`,{guid:a.guid,cmde:a.parentOrder},a.org);
-    }
-    for (const [guid, entry] of porta.latest) {
-      if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${guid} présente dans Porta_in mais absente d’Activations.`,{guid,cmde:''},entry.org);
-      if (entry.attempts > 1) {
-        // Historique de tentatives : information, non anomalie. Exposé sur la fiche SIM, pas dans la liste d'erreurs.
+      const hasActivePorta = !!a.porta && a.porta.statusClass !== 'cancel';
+      if (a.portaPlanned && !hasActivePorta) {
+        if (a.isFinished || a.isStatusFinished) addControl('Activation terminée en attente de portabilité sans portabilité active','error',`SIM ${a.guid} : l'activation est terminée et porta_in_checked = O, mais aucune portabilité active n'est présente dans Porta_in (absence de ligne ou dernière tentative annulée).`,{guid:a.guid,cmde:a.parentOrder},a.org);
+        else addControl('Portabilité prévue sans portabilité active','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune portabilité active n'est présente dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
       }
-      if (!entry.dateMaj) addControl('Date MAJ SIM absente','warning',`SIM ${guid} : aucune Date MAJ SIM exploitable pour ordonner les tentatives.`,{guid,cmde:''},entry.org);
+      if (!a.portaPlanned && latestPorta.has(a.guid)) addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (!a.startDate) addControl('Date de démarrage d’activation absente','warning',`SIM ${a.guid} : aucune date exploitable dans activ_start_datetime ou Date activation conso.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (a.isStatusFinished && !a.endDate) addControl('Activation finalisée sans date de fin','warning',`SIM ${a.guid} : le statut SIM indique une finalisation mais activ_end_datetime est vide.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (a.fsi === null) addControl('Classification FSI de SIM introuvable','warning',`SIM ${a.guid} : classification FSI indisponible (commande non rapprochée ou champ FSI absent).`,{guid:a.guid,cmde:a.parentOrder},a.org);
     }
-    for (const row of activationRows) {
-      if (!asId(get(row,Object.keys(row),['offer_guid']))) continue;
+    for (const [guid, entry] of latestPorta) {
+      const linkedActivation = allActivationByGuid.get(guid);
+      if (linkedActivation && entry.fsi !== null && entry.fsi !== undefined && linkedActivation.fsi !== null && linkedActivation.fsi !== undefined && entry.fsi !== linkedActivation.fsi)
+        addControl('Incohérence de classification FSI entre ACTIVATIONS et PORTA-IN','warning',`SIM ${guid} : le champ FSI de Porta_in ne correspond pas au périmètre hérité de la commande d'origine.`,{guid,cmde:linkedActivation.parentOrder},entry.org);
+      if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${guid} présente dans Porta_in mais absente d’Activations.`,{guid,cmde:''},entry.org);
+      if (!entry.dateMaj && entry.statusClass !== 'scheduled') addControl('Date MAJ SIM absente','warning',`SIM ${guid} : aucune Date MAJ SIM exploitable pour ordonner les tentatives.`,{guid,cmde:''},entry.org);
+      if (['scheduled','done','progress'].includes(entry.statusClass) && !entry.eventDate) addControl('Date de portabilité absente','warning',`SIM ${guid} : le statut « ${entry.status} » ne dispose d'aucune date exploitable pour le suivi temporel.`,{guid,cmde:''},entry.org);
     }
     const dupPorta = [...porta.groups.entries()].filter(([,g]) => g.length > 1);
     controls.sort((a,b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1) || a.type.localeCompare(b.type,'fr') || String(a.refs?.guid||a.refs?.cmde||'').localeCompare(String(b.refs?.guid||b.refs?.cmde||''),'fr',{numeric:true}));
-
     return {
       rawCounts: { activations:activationRows.length, orders:orderRows.length, porta:portaRows.length },
       activations: enrichedActivations, activationRows, orders, ordersDistinct: [...orderIndex.values()], ordersWithCounts,
-      portaRows, portaGroups:porta.groups, latestPorta:porta.latest, controls, orderIndex, activationGroups, duplicatePorta:dupPorta
+      portaRows, portaGroups:porta.groups, latestPorta, controls, orderIndex, activationGroups, duplicatePorta:dupPorta, metricRecords
     };
   }
-  UXT.util = { strip,norm,isEmpty,asId,asNumber,truthyO,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
+  UXT.util = { strip,norm,isEmpty,asId,asNumber,truthyO,parseFsi,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
   UXT.buildModel = buildModel;
 })();
 
@@ -348,7 +438,19 @@
 (() => {
   'use strict';
   const UXT = window.UXT, U = UXT.util;
-  const colors = { orders:'#000091', started:'#6A6AF5', finished:'#18753C', porta:'#E97132' };
+  const METRICS = [
+    {key:'ordered',label:'Cartes SIM commandées'},
+    {key:'delivered',label:'Cartes SIM livrées'},
+    {key:'activated',label:'Cartes SIM activées'},
+    {key:'start_no',label:'Activations démarrées · Hors portabilité'},
+    {key:'finish_no',label:'Activations terminées · Hors portabilité'},
+    {key:'start_yes',label:'Activations démarrées · Avec portabilité'},
+    {key:'finish_yes',label:'Activations terminées · Avec portabilité'},
+    {key:'porta_scheduled',label:'Portabilités programmées'},
+    {key:'porta_done',label:'Portabilités terminées'},
+    {key:'porta_progress',label:'Portabilités en cours'}
+  ];
+  const colors = {all:'#000091',fsi:'#6A6AF5',outside:'#18753C'};
   const day = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
   function bucketDate(date, granularity) {
     const d = day(date);
@@ -356,99 +458,135 @@
     if (granularity === 'week') { const delta = (d.getDay()+6)%7; d.setDate(d.getDate()-delta); return d; }
     return d;
   }
+  function isoWeek(date) {
+    const d = new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+    d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+    return Math.ceil((((d-yearStart)/86400000)+1)/7);
+  }
   function bucketLabel(date, granularity) {
     if (granularity === 'month') return date.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
-    if (granularity === 'week') return `Sem. ${date.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}`;
+    if (granularity === 'week') return `s${String(isoWeek(date)).padStart(2,'0')}`;
     return date.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
   }
-  function collectEvents(model, scope) {
-    const inScope = obj => {
-      if (!scope.cu) return true;
-      if (obj.org?.cuId !== scope.cu) return false;
-      if (scope.dp && scope.cu === UXT.CONFIG.specialCuId && (obj.org?.dp || '') !== scope.dp) return false;
-      if (scope.eo && (obj.org?.eoId || '') !== scope.eo) return false;
-      return true;
-    };
-    const events = [];
-    model.ordersDistinct.forEach(o => { if(inScope(o) && o.orderDate && o.quantity>0) events.push({date:o.orderDate,key:'orders',value:o.quantity}); });
-    model.activations.forEach(a => {
-      if(!inScope(a)) return;
-      if(a.startDate) events.push({date:a.startDate,key:'started',value:1});
-      if(a.endDate) events.push({date:a.endDate,key:'finished',value:1});
-      if(a.porta?.statusClass === 'done' && a.porta.dateMaj) events.push({date:a.porta.dateMaj,key:'porta',value:1});
-    });
-    return events;
+  function nextBucket(date, granularity) {
+    const d = new Date(date);
+    if(granularity==='month') d.setMonth(d.getMonth()+1);
+    else if(granularity==='week') d.setDate(d.getDate()+7);
+    else d.setDate(d.getDate()+1);
+    return d;
+  }
+  function recordInScope(record, scope) {
+    if(!scope.cu) return true;
+    if(record.org?.cuId!==scope.cu) return false;
+    if(scope.dp && scope.cu===UXT.CONFIG.specialCuId && (record.org?.dp||'')!==scope.dp) return false;
+    if(scope.eo && (record.org?.eoId||'')!==scope.eo) return false;
+    return true;
+  }
+  function scopedRecords(model, scope, metric) {
+    return model.metricRecords.filter(r=>r.metric===metric && recordInScope(r,scope));
+  }
+  function fsiValue(record, fsiScope) {
+    if(fsiScope==='fsi') return record.fsi===true;
+    if(fsiScope==='outside') return record.fsi===false;
+    return true;
   }
   function renderTimeline(model, scope, options) {
-    const events = collectEvents(model,scope);
-    const granularity = options.granularity || 'month', cumulative = options.cumulative !== false;
-    if(!events.length) return '<div class="empty">Aucune date exploitable pour construire l’évolution temporelle sur ce périmètre.</div>';
-    const buckets = new Map();
-    events.forEach(e => {
-      const d = bucketDate(e.date,granularity), key = U.dayKey(d);
-      if(!buckets.has(key)) buckets.set(key,{date:d,orders:0,started:0,finished:0,porta:0});
-      buckets.get(key)[e.key] += e.value;
+    const metric = options.metric || 'ordered';
+    const fsiScope = options.fsiScope || 'all';
+    const granularity = options.granularity || 'month';
+    const cumulative = options.cumulative !== false;
+    const height = Math.max(260,Math.min(1200,Number(options.height)||480));
+    const allRecords = scopedRecords(model,scope,metric).filter(r=>r.date);
+    const selected = allRecords.filter(r=>fsiValue(r,fsiScope));
+    if(!allRecords.length) return '<div class="empty">Aucune date exploitable pour cet indicateur sur le périmètre sélectionné.</div>';
+    if(!selected.length) return '<div class="empty">Aucune donnée classée dans ce périmètre FSI pour cet indicateur.</div>';
+    const grouped = new Map();
+    const ensure = date => {
+      const d=bucketDate(date,granularity), key=U.dayKey(d);
+      if(!grouped.has(key)) grouped.set(key,{date:d,total:0,fsi:0,outside:0,unknown:0});
+      return grouped.get(key);
+    };
+    allRecords.forEach(r=>{
+      const b=ensure(r.date);b.total+=r.value;
+      if(r.fsi===true)b.fsi+=r.value;else if(r.fsi===false)b.outside+=r.value;else b.unknown+=r.value;
     });
-    const sorted = [...buckets.values()].sort((a,b)=>a.date-b.date);
-    const rows = [];
-    let sums = {orders:0,started:0,finished:0,porta:0};
-    for(const b of sorted) {
-      for(const k of Object.keys(sums)) sums[k]+=b[k];
-      rows.push({...b, ...(cumulative ? sums : {})});
+    const dated=[...grouped.values()].sort((a,b)=>a.date-b.date);
+    const start=dated[0].date,end=dated[dated.length-1].date;
+    const rows=[];
+    for(let d=new Date(start);d<=end;d=nextBucket(d,granularity)){
+      const key=U.dayKey(d), source=grouped.get(key)||{date:new Date(d),total:0,fsi:0,outside:0,unknown:0};
+      rows.push({...source});
     }
-    const keys = ['orders','started','finished','porta'];
-    const max = Math.max(1,...rows.flatMap(r=>keys.map(k=>r[k])));
-    const W = Math.max(760, rows.length*58+80), H=310, left=58,right=18,top=18,bottom=62, pw=W-left-right, ph=H-top-bottom;
-    const x = i => left + (rows.length<=1 ? pw/2 : i*pw/(rows.length-1));
-    const y = v => top + ph - v/max*ph;
-    const ticks = 4;
-    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Évolution temporelle des commandes, démarrages, finalisations et portabilités finalisées">`;
-    for(let i=0;i<=ticks;i++) {
-      const v=max*i/ticks, yy=y(v);
-      svg += `<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-9}" y="${yy+4}" text-anchor="end" font-size="10" fill="#526078">${U.fmtNum(v)}</text>`;
+    const keys=['total','fsi','outside'];
+    let sums={total:0,fsi:0,outside:0};
+    for(const row of rows){for(const k of keys)sums[k]+=row[k];if(cumulative)for(const k of keys)row[k]=sums[k];}
+    const displayedKey=fsiScope==='fsi'?'fsi':fsiScope==='outside'?'outside':'total';
+    const max=Math.max(1,...rows.map(r=>r[displayedKey]));
+    const W=Math.max(900,rows.length*72+100),H=height,left=68,right=26,top=24,bottom=granularity==='day'?74:62,pw=W-left-right,ph=H-top-bottom;
+    const x=i=>left+(rows.length<=1?pw/2:i*pw/(rows.length-1));
+    const y=v=>top+ph-(v/max)*ph;
+    const ticks=5;
+    const metricLabel=METRICS.find(m=>m.key===metric)?.label||metric;
+    const scopeLabel=fsiScope==='fsi'?'FSI':fsiScope==='outside'?'Hors FSI':'Total RRF';
+    let svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${U.esc(metricLabel)} · ${U.esc(scopeLabel)} · ${cumulative?'cumulé':'par période'}">`;
+    for(let i=0;i<=ticks;i++){
+      const value=max*i/ticks,yy=y(value);
+      svg+=`<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-10}" y="${yy+4}" text-anchor="end" font-size="11" fill="#526078">${U.fmtNum(value)}</text>`;
     }
-    keys.forEach(k=>{
-      const pts=rows.map((r,i)=>`${x(i)},${y(r[k])}`).join(' ');
-      svg += `<polyline points="${pts}" fill="none" stroke="${colors[k]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-      rows.forEach((r,i)=>{ svg += `<circle cx="${x(i)}" cy="${y(r[k])}" r="3" fill="${colors[k]}"><title>${bucketLabel(r.date,granularity)} · ${labelFor(k)} : ${U.fmtNum(r[k])}</title></circle>`; });
+    const values=rows.map(r=>r[displayedKey]);
+    const points=rows.map((r,i)=>`${x(i)},${y(r[displayedKey])}`).join(' ');
+    const color=colors[fsiScope];
+    svg+=`<polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    rows.forEach((r,i)=>{
+      const period=r.date.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+      const tooltip=`${period}\n${metricLabel}\n${cumulative?'Cumulé':'Période'} · ${scopeLabel} : ${U.fmtNum(r[displayedKey])}\nTotal : ${U.fmtNum(r.total)}\nFSI : ${U.fmtNum(r.fsi)}\nHors FSI : ${U.fmtNum(r.outside)}${r.unknown?`\nFSI non renseigné : ${U.fmtNum(r.unknown)}`:''}`;
+      svg+=`<circle class="chart-point" cx="${x(i)}" cy="${y(r[displayedKey])}" r="5" fill="${color}"><title>${U.esc(tooltip)}</title></circle>`;
     });
-    const step = Math.max(1,Math.ceil(rows.length/12));
-    rows.forEach((r,i)=>{if(i%step===0 || i===rows.length-1) svg+=`<text x="${x(i)}" y="${H-34}" text-anchor="middle" font-size="10" fill="#475467">${U.esc(bucketLabel(r.date,granularity))}</text>`;});
-    svg += '</svg>';
+    const step=Math.max(1,Math.ceil(rows.length/16));
+    rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1){const label=bucketLabel(r.date,granularity);svg+=`<text x="${x(i)}" y="${H-30}" text-anchor="middle" font-size="11" fill="#344054">${U.esc(label)}</text>`;if(granularity==='week'&&r.date.getMonth()===0&&r.date.getDate()<=7)svg+=`<text x="${x(i)}" y="${H-13}" text-anchor="middle" font-size="9" fill="#667085">${r.date.getFullYear()}</text>`;}});
+    svg+='</svg>';
     return `<div class="chart-scroll">${svg}</div>`;
   }
-  function labelFor(key){return ({orders:'SIM commandées',started:'Activations démarrées',finished:'Activations terminées',porta:'Portabilités finalisées'})[key];}
+  function renderMetricSummary(model, scope) {
+    const totals = new Map();
+    for(const metric of METRICS){
+      const row={total:0,fsi:0,outside:0,unknown:0};
+      for(const r of scopedRecords(model,scope,metric.key)){
+        row.total+=r.value;
+        if(r.fsi===true)row.fsi+=r.value;else if(r.fsi===false)row.outside+=r.value;else row.unknown+=r.value;
+      }
+      totals.set(metric.key,row);
+    }
+    const body=METRICS.map(m=>{const r=totals.get(m.key);return `<tr><td>${U.esc(m.label)}</td><td class="num total-col">${U.fmtNum(r.total)}</td><td class="num">${U.fmtNum(r.fsi)}</td><td class="num">${U.fmtNum(r.outside)}</td><td class="num">${U.fmtNum(r.unknown)}</td></tr>`;}).join('');
+    return `<table class="metric-table"><thead><tr><th>Indicateur</th><th class="num">Total RRF</th><th class="num">FSI</th><th class="num">Hors FSI</th><th class="num">FSI non renseigné</th></tr></thead><tbody>${body}</tbody></table>`;
+  }
   function renderPortaBreakdown(model, scope) {
-    const scoped = model.activations.filter(a => inScope(a,scope) && a.portaPlanned);
-    const groups = new Map();
+    const scoped=model.activations.filter(a=>recordInScope(a,scope)&&a.portaPlanned);
+    const groups=new Map();
     scoped.forEach(a=>{
-      let label='Prévue · non enregistrée', cls='missing';
-      if(a.porta){label=a.porta.status; cls=a.porta.statusClass;}
+      let label='Portabilité active non enregistrée',cls='missing';
+      if(a.porta&&a.porta.statusClass!=='cancel'){
+        if(['scheduled','done','progress'].includes(a.porta.statusClass)){label=a.porta.status;cls=a.porta.statusClass;}
+        else {label='Statut de portabilité à qualifier';cls='other';}
+      }
       groups.set(label,{count:(groups.get(label)?.count||0)+1,cls});
     });
-    const total=scoped.length;
-    if(!total) return '<div class="empty">Aucune SIM avec portabilité prévue sur ce périmètre.</div>';
+    const total=[...groups.values()].reduce((s,v)=>s+v.count,0);
+    if(!total)return '<div class="empty">Aucune SIM avec portabilité prévue sur ce périmètre.</div>';
     const entries=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count);
     return entries.map(([label,v])=>`<div class="dist-row"><div class="dist-label">${U.esc(label)}</div><div class="dist-bar-track"><div class="dist-bar ${v.cls}" style="width:${100*v.count/total}%"></div></div><div class="dist-count">${U.fmtNum(v.count)}</div><div class="dist-pct">${(100*v.count/total).toLocaleString('fr-FR',{maximumFractionDigits:1})}%</div></div>`).join('');
   }
-  function inScope(obj, scope) {
-    if(!scope.cu) return true;
-    if(obj.org?.cuId!==scope.cu) return false;
-    if(scope.dp && scope.cu===UXT.CONFIG.specialCuId && (obj.org?.dp||'')!==scope.dp) return false;
-    if(scope.eo && (obj.org?.eoId||'')!==scope.eo) return false;
-    return true;
-  }
-  UXT.charts = { renderTimeline,renderPortaBreakdown,inScope };
+  UXT.charts = { renderTimeline,renderMetricSummary,renderPortaBreakdown,METRICS };
 })();
 
-;
 /* UX-TEST · Interface, filtres, tableaux de synthèse et contrôles. */
 (() => {
   'use strict';
   const UXT = window.UXT, U = UXT.util;
   const $ = id => document.getElementById(id);
   let MODEL = null, SYNCING = false, LAST_SYNC = null;
-  const STATE = { cu:'', dp:'', eo:'', granularity:'month', cumulative:true, controlType:'', controlSeverity:'', controlSearch:'', controlPage:0 };
+  const STATE = { cu:'', dp:'', eo:'', granularity:'month', cumulative:true, metric:'ordered', fsiScope:'all', chartHeight:480, controlType:'', controlSeverity:'', controlSearch:'', controlPage:0 };
   const CU_SPECIAL = UXT.CONFIG.specialCuId;
 
   function toast(message){ const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3800); }
@@ -499,31 +637,33 @@
     return {
       scope,dirs,
       activations:model.activations.filter(a=>inScope(a,scope,dirs)),
-      orders:model.ordersDistinct.filter(o=>inScope(o,scope,dirs)),
+      orders:model.ordersDistinct.filter(o=>!o.isRejected && inScope(o,scope,dirs)),
       latestPorta:[...model.latestPorta.entries()].filter(([guid,p])=>inScope({org:p.org},scope,dirs))
     };
   }
   function statusCounts(activations){
-    const c={done:0,progress:0,cancel:0,missing:0,other:0};
+    const c={scheduled:0,done:0,progress:0,missing:0,other:0};
     for(const a of activations.filter(x=>x.portaPlanned)){
-      if(!a.porta)c.missing++;
-      else c[a.porta.statusClass in c ? a.porta.statusClass : 'other']++;
+      if(!a.porta || a.porta.statusClass==='cancel') c.missing++;
+      else if(['scheduled','done','progress'].includes(a.porta.statusClass)) c[a.porta.statusClass]++;
+      else c.other++;
     }
     return c;
   }
   function renderKpis(data){
     const {activations,orders}=data;
     const quantity=orders.reduce((s,o)=>s+o.quantity,0);
+    const delivered=orders.filter(o=>o.isDelivered).reduce((s,o)=>s+o.quantity,0);
     const finished=activations.filter(a=>a.isFinished).length;
     const planned=activations.filter(a=>a.portaPlanned).length;
     const st=statusCounts(activations);
     const metrics=[
-      ['Commandes',orders.length,'Commandes distinctes',''],
-      ['SIM commandées',quantity,'Somme de nb_service_rrf',''],
-      ['SIM activées',activations.length,'offer_guid distincts',''],
-      ['SIM finalisées',finished,`${activations.length?Math.round(finished/activations.length*100):0}% des SIM activées`,'done'],
-      ['SIM avec portabilité',planned,`${st.done} finalisée(s) · ${st.progress} en cours`,'planned'],
-      ['Portabilités non enregistrées',st.missing,'Demandées mais absentes de Porta_in','ko']
+      ['Commandes',orders.length,'Commandes non rejetées',''],
+      ['Cartes SIM commandées',quantity,'Somme de nb_service_rrf',''],
+      ['Cartes SIM livrées',delivered,'Quantités des commandes livrées','done'],
+      ['Cartes SIM activées',activations.length,'offer_guid distincts','planned'],
+      ['Activations terminées',finished,'Date de fin ou statut finalisé','done'],
+      ['Portabilités sans statut actif',st.missing,`${planned} SIM signalée(s) avec portabilité`,'ko']
     ];
     $('kpis').innerHTML=metrics.map(m=>`<div class="kpi"><div class="kpi-label">${U.esc(m[0])}</div><div class="kpi-value ${m[3]}">${U.fmtNum(m[1])}</div><div class="kpi-note">${U.esc(m[2])}</div></div>`).join('');
     $('scopeInfo').textContent=scopeText(data.scope,data.dirs);
@@ -552,7 +692,7 @@
       const aa=[...groups.flatMap(g=>[...g.activations.values()])];
       const oo=[...new Map(groups.flatMap(g=>[...g.orders.values()]).map(o=>[o.cmde,o])).values()];
       const st=statusCounts(aa);
-      return {commands:oo.length,ordered:oo.reduce((s,o)=>s+o.quantity,0),activated:aa.length,finished:aa.filter(a=>a.isFinished).length,planned:aa.filter(a=>a.portaPlanned).length,done:st.done,progress:st.progress,cancel:st.cancel,missing:st.missing};
+      return {commands:oo.length,ordered:oo.reduce((s,o)=>s+o.quantity,0),delivered:oo.filter(o=>o.isDelivered).reduce((s,o)=>s+o.quantity,0),activated:aa.length,finished:aa.filter(a=>a.isFinished).length,scheduled:st.scheduled,done:st.done,progress:st.progress,missing:st.missing};
     };
     const rows=[]; const cuGroups=groupBy(list,'cuId');
     for(const [cuId,cg] of cuGroups){
@@ -563,26 +703,25 @@
           rows.push({level:'dp',label:dp||'DP non renseignée',org:cuId,metrics:metrics(dpg)});
           dpg.forEach(g=>rows.push({level:'eo',label:g.eoName,org:g.eoId,metrics:metrics([g])}));
         }
-      } else {
-        cg.forEach(g=>rows.push({level:'eo',label:g.eoName,org:g.eoId,metrics:metrics([g])}));
-      }
+      } else cg.forEach(g=>rows.push({level:'eo',label:g.eoName,org:g.eoId,metrics:metrics([g])}));
     }
-    const total=metrics(list);
-    return {rows,total};
+    return {rows,total:metrics(list)};
   }
   function groupBy(items,key){const m=new Map();for(const x of items){const k=x[key]||'—';if(!m.has(k))m.set(k,[]);m.get(k).push(x);}return [...m.entries()];}
   function renderHierarchy(data){
     const {rows,total}=buildHierarchy(data);
-    const cells=m=>`<td class="num">${U.fmtNum(m.commands)}</td><td class="num">${U.fmtNum(m.ordered)}</td><td class="num">${U.fmtNum(m.activated)}</td><td class="num">${U.fmtNum(m.finished)}</td><td class="num">${U.fmtNum(m.planned)}</td><td class="num">${U.fmtNum(m.done)}</td><td class="num">${U.fmtNum(m.progress)}</td><td class="num">${U.fmtNum(m.cancel)}</td><td class="num">${U.fmtNum(m.missing)}</td>`;
+    const cells=m=>`<td class="num">${U.fmtNum(m.commands)}</td><td class="num">${U.fmtNum(m.ordered)}</td><td class="num">${U.fmtNum(m.delivered)}</td><td class="num">${U.fmtNum(m.activated)}</td><td class="num">${U.fmtNum(m.finished)}</td><td class="num">${U.fmtNum(m.scheduled)}</td><td class="num">${U.fmtNum(m.done)}</td><td class="num">${U.fmtNum(m.progress)}</td><td class="num">${U.fmtNum(m.missing)}</td>`;
     const body=rows.map(r=>`<tr class="${r.level==='cu'?'group-row':r.level==='dp'?'sub-row':'eo-row'}"><td>${r.level==='cu'?'▾':r.level==='dp'?'↳':'·'} ${U.esc(r.label)}${r.org?` <span class="muted ref">${U.esc(r.org)}</span>`:''}</td>${cells(r.metrics)}</tr>`).join('');
-    $('hierarchyTable').innerHTML=`<thead><tr><th>Organisation</th><th class="num">Commandes</th><th class="num">SIM commandées</th><th class="num">SIM activées</th><th class="num">SIM finalisées</th><th class="num">Avec portabilité</th><th class="num">Finalisées</th><th class="num">En cours</th><th class="num">Annulées</th><th class="num">Sans Porta-in</th></tr></thead><tbody>${body}<tr class="total-row"><td>TOTAL PÉRIMÈTRE</td>${cells(total)}</tr></tbody>`;
+    $('hierarchyTable').innerHTML=`<thead><tr><th>Organisation</th><th class="num">Commandes</th><th class="num">SIM commandées</th><th class="num">SIM livrées</th><th class="num">SIM activées</th><th class="num">Activations terminées</th><th class="num">Portabilités programmées</th><th class="num">Portabilités terminées</th><th class="num">Portabilités en cours</th><th class="num">Sans portabilité active</th></tr></thead><tbody>${body}<tr class="total-row"><td>TOTAL PÉRIMÈTRE</td>${cells(total)}</tr></tbody>`;
     $('hierarchyHint').textContent=`${U.fmtNum(rows.filter(r=>r.level==='cu').length)} CU · ${U.fmtNum(rows.filter(r=>r.level==='dp').length)} DP · ${U.fmtNum(rows.filter(r=>r.level==='eo').length)} EO`;
   }
   function renderTimeline(data){
-    $('timeline').innerHTML=UXT.charts.renderTimeline(MODEL,data.scope,{granularity:STATE.granularity,cumulative:STATE.cumulative});
-    $('granularity').value=STATE.granularity;
+    $('timeline').innerHTML=UXT.charts.renderTimeline(MODEL,data.scope,{metric:STATE.metric,fsiScope:STATE.fsiScope,granularity:STATE.granularity,cumulative:STATE.cumulative,height:STATE.chartHeight});
+    $('metricSelect').value=STATE.metric;$('fsiScope').value=STATE.fsiScope;$('granularity').value=STATE.granularity;$('chartHeight').value=STATE.chartHeight;
     $('cumBtn').classList.toggle('active',STATE.cumulative);$('periodBtn').classList.toggle('active',!STATE.cumulative);
+    $('timelineLegend').innerHTML=`<span class="legend-item"><i class="dot" style="background:${STATE.fsiScope==='fsi'?'#6A6AF5':STATE.fsiScope==='outside'?'#18753C':'#000091'}"></i>${U.esc(UXT.charts.METRICS.find(m=>m.key===STATE.metric)?.label||'Indicateur')} · ${STATE.fsiScope==='fsi'?'FSI':STATE.fsiScope==='outside'?'Hors FSI':'Total RRF'}</span><span class="muted">Survolez un point pour afficher le détail de la période.</span>`;
   }
+  function renderMetricSummary(data){$('metricSummaryTable').innerHTML=UXT.charts.renderMetricSummary(MODEL,data.scope);}
   function renderPorta(data){$('portaBreakdown').innerHTML=UXT.charts.renderPortaBreakdown(MODEL,data.scope);}
   function renderControl(){
     if(!MODEL)return;
@@ -610,7 +749,7 @@
   function renderAll(){
     if(!MODEL)return;
     const data=scoped(MODEL);
-    renderKpis(data);renderHierarchy(data);renderTimeline(data);renderPorta(data);renderControl();renderMeta();
+    renderKpis(data);renderHierarchy(data);renderTimeline(data);renderMetricSummary(data);renderPorta(data);renderControl();renderMeta();
   }
   async function syncNow(){
     if(SYNCING)return;SYNCING=true;$('syncBtn').disabled=true;$('syncState').textContent='Connexion à Grist…';
@@ -622,7 +761,7 @@
       console.error('UX-TEST · synchronisation impossible',error);
       $('syncState').textContent='Échec de la synchronisation';
       $('errorBox').classList.remove('hidden');$('errorMessage').textContent=error?.message||String(error);
-      if(!MODEL){$('kpis').innerHTML='';$('hierarchyTable').innerHTML='<tbody><tr><td class="empty">En attente des données Grist.</td></tr></tbody>';$('timeline').innerHTML='<div class="empty">Synchronise le widget dans Grist pour afficher les indicateurs.</div>';$('portaBreakdown').innerHTML='';}
+      if(!MODEL){$('kpis').innerHTML='';$('hierarchyTable').innerHTML='<tbody><tr><td class="empty">En attente des données Grist.</td></tr></tbody>';$('timeline').innerHTML='<div class="empty">Synchronise le widget dans Grist pour afficher les indicateurs.</div>';$('portaBreakdown').innerHTML='';$('metricSummaryTable').innerHTML='<div class="empty">En attente des données Grist.</div>'; }
       toast('Échec de la synchronisation. Consulte le message en haut de page.');
     }finally{SYNCING=false;$('syncBtn').disabled=false;}
   }
@@ -632,6 +771,9 @@
     $('filterDP').addEventListener('change',e=>{STATE.dp=e.target.value;STATE.eo='';syncFilters();renderAll();});
     $('filterEO').addEventListener('change',e=>{STATE.eo=e.target.value;renderAll();});
     $('granularity').addEventListener('change',e=>{STATE.granularity=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('metricSelect').addEventListener('change',e=>{STATE.metric=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('fsiScope').addEventListener('change',e=>{STATE.fsiScope=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('chartHeight').addEventListener('change',e=>{const n=Number(e.target.value)||480;STATE.chartHeight=Math.max(260,Math.min(1200,Math.round(n/20)*20));if(MODEL)renderTimeline(scoped(MODEL));});
     $('cumBtn').addEventListener('click',()=>{STATE.cumulative=true;if(MODEL)renderTimeline(scoped(MODEL));});
     $('periodBtn').addEventListener('click',()=>{STATE.cumulative=false;if(MODEL)renderTimeline(scoped(MODEL));});
     $('controlType').addEventListener('change',e=>{STATE.controlType=e.target.value;STATE.controlPage=0;renderControl();});
