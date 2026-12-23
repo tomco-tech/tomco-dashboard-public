@@ -675,7 +675,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.23. 1</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.23. 2</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -947,7 +947,7 @@
         eoId:   { candidates: ["eo_id", "EO ID", "eo id"] },
         dp:     { candidates: ["DP", "dp"] },
         statut: { candidates: ["Statut détaillé", "Statut_detaille", "statut_detaille"] },
-        cu:     { candidates: ["CU", "cu"] },
+        cu:     { candidates: ["cu_id"] },
         departement: { candidates: ["Département", "Departement", "departement", "department"] },
         date:   { candidates: ["target_date_day", "Date portage", "date_portage"] },
         sim:    { candidates: ["Statut SIM", "Statut_SIM"] },
@@ -1121,8 +1121,8 @@
 
     /* ---------- Résolution des colonnes ---------- */
     let COLS = {};      // rôle -> colId réel
-    let ROWS = [];      // portabilités de la CU cible chargées depuis Porta_in
-    let ORDER_ROWS = []; // commandes de la CU cible chargées depuis Orders
+    let ROWS = [];      // portabilités de la cu_id cible chargées depuis Porta_in
+    let ORDER_ROWS = []; // commandes de la cu_id cible chargées depuis Orders
     let ALLCOLUMNS = [];// colonnes brutes pour le détail / l'export
 
     /**
@@ -1195,7 +1195,7 @@
     const isCancelledKoRow = r => !isValidatedByEGPRow(r) && isCancelledKoValue(val(r, "statut"));
     // Catégorie exclusive utilisée par la branche ACMOSS pour le rapprochement des statuts.
     const isOtherStatusRow = r => !isValidatedByEGPRow(r) && !isCancelledKoRow(r);
-    // Branche DP FSI : le périmètre est défini par CU = 1182900207.
+    // Branche DP FSI : le périmètre est défini par cu_id = 1182900207.
     // Les statuts « Annulée / KO » et « Autres statuts » restent exclus dès le chargement.
     const isExcludedFromAnalysisRow = r => isCancelledKoRow(r) || isOtherStatusRow(r);
 
@@ -1257,7 +1257,7 @@
       return gristApiLoadPromise;
     }
 
-    /** Charge Porta_in et conserve uniquement CU = 1182900207, hors statuts exclus. */
+    /** Charge Porta_in et conserve uniquement cu_id = 1182900207, hors statuts exclus. */
     async function loadData() {
       const api = window.grist;
       if (!api) {
@@ -1299,14 +1299,14 @@
       }
       resolveCols(keys);
       if (!COLS.cu) {
-        throw new Error(`La colonne « CU » est introuvable dans « ${CONFIG.gristTable} ». Le périmètre DP FSI nécessite CU = ${TARGET_CU}. Colonnes reçues : ${keys.join(", ")}`);
+        throw new Error(`La colonne « cu_id » est introuvable dans « ${CONFIG.gristTable} ». Le périmètre DP FSI nécessite CU = ${TARGET_CU}. Colonnes reçues : ${keys.join(", ")}`);
       }
       if (!COLS.eoId) {
         throw new Error(`La colonne « eo_id » est introuvable dans « ${CONFIG.gristTable} ». Le regroupement fiable des EO nécessite cet identifiant. Colonnes reçues : ${keys.join(", ")}`);
       }
 
       const allRows = raw.id.map((_, i) => Object.fromEntries(keys.map(key => [key, raw[key]?.[i]])));
-      // Frontière d'analyse de la branche DP FSI : seules les lignes CU = 1182900207
+      // Frontière d'analyse de la branche DP FSI : seules les lignes cu_id = 1182900207
       // sont conservées ; les statuts « Annulée / KO » et « Autres statuts » restent exclus.
       // La colonne FSI n'est ni lue ni requise.
       const analysisRows = allRows.filter(row =>
@@ -1315,7 +1315,7 @@
       return analysisRows;
     }
 
-    /** Charge Orders sans dépendance à FSI ; si CU existe, limite également aux commandes de la CU cible. */
+    /** Charge Orders sans dépendance à FSI ; si CU existe, limite également aux commandes de la cu_id cible. */
     async function loadOrdersData() {
       const api = window.grist;
       let raw;
@@ -1331,7 +1331,7 @@
       for (const key of keys) if (!Array.isArray(raw[key]) || raw[key].length !== rowCount) throw new Error(`La colonne « ${key} » de « ${CONFIG.ordersTable} » ne contient pas ${rowCount} valeurs.`);
       const findCol = candidates => candidates.map(candidate => keys.find(key => squash(key) === squash(candidate))).find(Boolean) || "";
       const cols = {
-        cu: findCol(["CU", "cu"]), dp: findCol(["DP"]), quantity: findCol(["nb_service_rrf", "nb service rrf"]),
+        cu: findCol(["cu_id"]), dp: findCol(["DP"]), quantity: findCol(["nb_service_rrf", "nb service rrf"]),
         status: findCol(["Statut commande", "statut_commande", "logistic_statut"]),
         department: findCol(["Département", "Departement", "departement", "department"]),
         eo: findCol(["cu_eo_name", "eo_name", "eo"]), eoId: findCol(["eo_id", "EO ID", "eo id"]),
@@ -1485,7 +1485,7 @@
       return `<span class="badge neutral">${esc(s)}</span>`;
     }
 
-    /* ---------- Périmètre (CU cible / DP / EO) ---------- */
+    /* ---------- Périmètre (cu_id cible / DP / EO) ---------- */
     function perimeterOptionsMarkup() {
       const dps = [...new Set(ROWS.map(r => String(val(r, "dp"))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
       const eosByKey = new Map();
@@ -3096,7 +3096,7 @@
     }
     function departmentSourceRows() { return departmentDataMode === "orders" ? departmentOrderRowsAsMapRows() : ROWS; }
 
-    /** Remplit le filtre DP à partir des seules lignes de la CU cible déjà chargées. */
+    /** Remplit le filtre DP à partir des seules lignes de la cu_id cible déjà chargées. */
     function fillDepartmentDPSelect() {
       const select = $("departmentMapDP");
       if (!select) return;
@@ -3121,7 +3121,7 @@
     }
 
     /**
-     * Agrège les lignes de la CU cible par unité cartographique, EO, DP et statut détaillé.
+     * Agrège les lignes de la cu_id cible par unité cartographique, EO, DP et statut détaillé.
      * Les lignes avec un département non reconnu sont comptées séparément ; elles
      * ne sont jamais rattachées arbitrairement à un département ou une région.
      */
