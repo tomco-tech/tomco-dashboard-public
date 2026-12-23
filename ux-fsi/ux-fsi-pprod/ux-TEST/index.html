@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interface de suivi du déploiement national du RRF : commandes, activations SIM et portabilités entrantes.">
+<title>UX-TEST · Suivi du déploiement national du RRF</title>
+<style>:root{--bg:#f6f8fc;--surface:#fff;--surface2:#f8fafc;--ink:#172033;--muted:#667085;--line:#d8e0ec;--brand:#000091;--brand-soft:#eeeeff;--green:#18753c;--green-soft:#e4f3e8;--orange:#b54708;--orange-soft:#fff0dc;--red:#b42318;--red-soft:#fee4e2;--radius:14px;--purple:#6A6AF5}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Marianne,Arial,sans-serif}body{font-family:Marianne,Arial,sans-serif!important}button,input,select{font:inherit}.shell{max-width:1700px;margin:0 auto;padding:clamp(10px,1.8vw,24px)}.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:clamp(14px,1.8vw,22px);margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}.hero-main{flex:1 1 660px;min-width:0}.kicker{color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}.interface-version{display:inline-flex;margin-left:8px;padding:3px 8px;border:1px solid rgba(0,0,145,.18);border-radius:999px;color:var(--brand);background:#fff;font-size:10px;font-weight:700;letter-spacing:0;white-space:nowrap}.hero h1{font-size:22px;letter-spacing:-.03em;margin:0}.hero p{margin:5px 0 0;color:var(--muted);font-size:12px}.sync{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}.sync-state{color:var(--muted);font-size:11px;max-width:360px}.kpis{display:grid;grid-template-columns:repeat(6,minmax(125px,1fr));gap:9px;margin-top:14px}.kpi{padding:10px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;min-width:0}.kpi-label{color:var(--muted);font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.055em}.kpi-value{font-size:21px;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.kpi-note{font-size:10px;color:var(--muted);margin-top:1px}.kpi-value.done{color:var(--green)}.kpi-value.progress{color:#b54708}.kpi-value.planned{color:var(--brand)}.kpi-value.ko{color:var(--red)}.btn{height:35px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}.btn:hover{background:#f4f6fb}.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn:disabled{opacity:.55;cursor:default}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tab{padding:9px 16px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#eef2f8;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}.tab.active{background:#fff;color:var(--ink);border-bottom-color:#fff}.tab-panel{display:none}.tab-panel.active{display:block}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 15px;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}.toolbar label{display:flex;flex-direction:column;gap:4px;min-width:140px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em}.toolbar select,.toolbar input{height:35px;min-width:150px;max-width:100%;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px}.toolbar .hint{align-self:center;color:var(--muted);font-size:11px}.card{margin-bottom:15px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.card-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}.card-head h2{margin:0;font-size:15px}.card-head p{margin:3px 0 0;color:var(--muted);font-size:11px}.card-body{padding:14px 16px}.section-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px}.chart-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:9px}.mode-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:#f4f6fb}.mode-switch button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}.mode-switch button.active{background:var(--brand);color:#fff}.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden}.chart-scroll svg{display:block;height:auto;max-width:none}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;margin-top:10px;color:var(--muted);font-size:11px}.legend-item{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block}.dist-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(100px,2fr) 55px 48px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f7}.dist-row:last-child{border-bottom:0}.dist-label{font-size:11px;font-weight:700;overflow-wrap:anywhere}.dist-bar-track{height:14px;border-radius:8px;background:#eef2f7;overflow:hidden}.dist-bar{height:100%;border-radius:8px;background:#98a2b3}.dist-bar.done{background:var(--green)}.dist-bar.progress{background:#E97132}.dist-bar.cancel{background:var(--red)}.dist-bar.missing{background:#6A6AF5}.dist-count{text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.dist-pct{text-align:right;color:var(--muted);font-size:10px}.table-scroll{overflow:auto;max-height:58vh}table{width:100%;border-collapse:collapse;font-size:11.5px}thead th{position:sticky;top:0;z-index:2;padding:9px 11px;background:#f1f4fa;color:#40506b;text-align:left;white-space:nowrap;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.045em;border-bottom:1px solid var(--line)}tbody td{padding:8px 11px;border-bottom:1px solid #eef1f7;vertical-align:middle}tbody tr:hover{background:#f8faff}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.group-row{background:#f8fafc;font-weight:800}.sub-row td:first-child{padding-left:28px}.eo-row td:first-child{padding-left:48px}.total-row{background:#eef2f8;font-weight:800}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}.badge.ok{background:var(--green-soft);color:var(--green)}.badge.progress{background:var(--orange-soft);color:var(--orange)}.badge.ko,.badge.error{background:var(--red-soft);color:var(--red)}.badge.warning{background:#fff2d6;color:#8a4b08}.badge.neutral{background:#eef2f7;color:#526078}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.foot{margin:10px 2px;color:var(--muted);font-size:10.5px}.alert{padding:10px 13px;margin-bottom:12px;border:1px solid #f1d6a8;border-radius:10px;background:#fff8e9;color:#7a4b0d;font-size:11px}.control-filters{display:flex;flex-wrap:wrap;align-items:end;gap:9px;padding:12px 15px;border-bottom:1px solid var(--line)}.control-filters label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}.control-filters select,.control-filters input{height:33px;min-width:160px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px}.control-summary{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px}.control-count{padding:7px 10px;border-radius:8px;background:#f7f8fb;border:1px solid var(--line);font-size:11px}.control-count strong{font-size:15px;margin-right:5px}.control-table td{white-space:normal;overflow-wrap:anywhere;max-width:310px}.ref{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;word-break:break-all}.status-line{display:inline-flex;gap:7px;align-items:center}.status-dot{width:7px;height:7px;border-radius:50%;background:#98a2b3}.status-dot.done{background:var(--green)}.status-dot.progress{background:#E97132}.status-dot.cancel{background:var(--red)}.toast{position:fixed;right:18px;bottom:18px;max-width:min(560px,calc(100vw - 36px));padding:11px 15px;border-radius:10px;background:#172033;color:#fff;font-size:12px;box-shadow:0 5px 24px #17203333;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.toast.show{opacity:.96}.hidden{display:none!important}.muted{color:var(--muted)}
+@font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}@font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}@font-face{font-family:Marianne;src:url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Bold.woff2') format('woff2');font-style:normal;font-weight:700 900;font-display:swap}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.section-grid{grid-template-columns:1fr}}@media(max-width:700px){.shell{padding:9px}.hero{align-items:stretch}.hero-main{flex-basis:100%}.sync{justify-content:space-between}.sync-state{flex:1 1 100%;max-width:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.kpi{padding:8px}.kpi-value{font-size:18px}.toolbar{padding:10px}.toolbar label{width:100%;flex:1 1 100%}.toolbar select{width:100%}.card-body{padding:11px}.dist-row{grid-template-columns:minmax(120px,1.2fr) minmax(55px,1.4fr) 42px}.dist-pct{display:none}.tab{padding:9px 12px}.control-filters label{width:100%}.control-filters input,.control-filters select{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.control-pagination{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 15px;border-top:1px solid var(--line);font-size:11px}.control-pagination .btn{height:31px;font-size:11px}.control-pagination .btn:disabled{opacity:.45;cursor:default}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="hero-main">
+      <div class="kicker">Pilotage · Déploiement national du RRF <span class="interface-version" id="version">UX-TEST</span></div>
+      <h1>Suivi du déploiement national du RRF</h1>
+      <p>Rapprochement des commandes, des activations de cartes SIM et des portabilités entrantes.</p>
+      <div class="kpis" id="kpis" aria-live="polite"></div>
+    </div>
+    <div class="sync"><button class="btn primary" id="syncBtn" type="button">⟳ Synchroniser</button><span class="sync-state" id="syncState" role="status" aria-live="polite">Connexion à Grist…</span></div>
+  </header>
+  <div id="errorBox" class="alert hidden" role="alert"><strong>Synchronisation impossible.</strong> <span id="errorMessage"></span></div>
+  <nav class="tabs" role="tablist" aria-label="Vues du suivi RRF">
+    <button class="tab active" role="tab" aria-selected="true" data-panel="panel-synthese" type="button">Synthèse</button>
+    <button class="tab" role="tab" aria-selected="false" data-panel="panel-controle" type="button">Contrôle des correspondances</button>
+  </nav>
+
+  <section id="panel-synthese" class="tab-panel active" role="tabpanel">
+    <div class="toolbar" aria-label="Filtres du périmètre">
+      <label>Communauté utilisatrice<select id="filterCU"><option value="">Toutes les CU</option></select></label>
+      <label id="filterDPWrap" class="hidden">Direction / DP<select id="filterDP"><option value="">Toutes les DP</option></select></label>
+      <label>Entité organisationnelle<select id="filterEO"><option value="">Toutes les EO</option></select></label>
+      <button class="btn" id="resetFilters" type="button">Réinitialiser</button>
+      <span class="hint" id="scopeInfo">Périmètre : ensemble du RRF</span>
+    </div>
+    <div class="section-grid">
+      <section class="card">
+        <div class="card-head"><div><h2>Évolution temporelle du déploiement</h2><p>Commandes et événements d’activation / portabilité selon leurs dates métier.</p></div></div>
+        <div class="card-body">
+          <div class="chart-toolbar">
+            <label class="muted" for="granularity">Pas de temps</label>
+            <select id="granularity"><option value="day">Jour</option><option value="week">Semaine</option><option value="month" selected>Mois</option></select>
+            <div class="mode-switch"><button id="cumBtn" class="active" type="button">Cumulée</button><button id="periodBtn" type="button">Par période</button></div>
+          </div>
+          <div id="timeline"><div class="empty">Synchronisation des données…</div></div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot" style="background:#000091"></i>SIM commandées</span>
+            <span class="legend-item"><i class="dot" style="background:#6A6AF5"></i>Activations démarrées</span>
+            <span class="legend-item"><i class="dot" style="background:#18753C"></i>Activations terminées</span>
+            <span class="legend-item"><i class="dot" style="background:#E97132"></i>Portabilités finalisées</span>
+          </div>
+          <p class="foot">Démarrage d’activation : activ_start_datetime, avec Date activation conso en repli. Fin d’activation : activ_end_datetime. Une date manquante n’est pas estimée.</p>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2>Statut des portabilités prévues</h2><p>Une SIM est comptée une seule fois, selon sa tentative la plus récemment mise à jour.</p></div></div>
+        <div class="card-body"><div id="portaBreakdown"><div class="empty">Synchronisation des données…</div></div></div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head"><div><h2>Déploiement par communauté, DP et entité</h2><p>La DP est appliquée uniquement à la CU ST (1182900207).</p></div><span class="hint" id="hierarchyHint"></span></div>
+      <div class="table-scroll"><table id="hierarchyTable"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
+    </section>
+    <p class="foot" id="datasetMeta"></p>
+  </section>
+
+  <section id="panel-controle" class="tab-panel" role="tabpanel">
+    <section class="card">
+      <div class="card-head"><div><h2>Contrôle des correspondances entre les trois tables</h2><p>Détecte les liens manquants et les écarts de quantité, sans modifier les données sources.</p></div></div>
+      <div class="control-summary" id="controlSummary"><div class="control-count">En attente des données…</div></div>
+      <div class="control-filters">
+        <label>Type de contrôle<select id="controlType"><option value="">Tous les types</option></select></label>
+        <label>Priorité<select id="controlSeverity"><option value="">Toutes</option><option value="error">Critique</option><option value="warning">À vérifier</option></select></label>
+        <label>Recherche<input id="controlSearch" type="search" placeholder="cmde, offer_guid, CU, EO…"></label>
+      </div>
+      <div class="table-scroll"><table id="controlTable" class="control-table"><tbody><tr><td class="empty">Synchronisation des données…</td></tr></tbody></table></div>
+      <div class="control-pagination"><span id="controlPageInfo" class="muted">—</span><div><button class="btn" id="controlPrev" type="button" disabled>Précédent</button> <button class="btn" id="controlNext" type="button" disabled>Suivant</button></div></div>
+      <div class="card-body"><p class="foot">Les tentatives successives de portabilité d’une même SIM ne sont pas considérées comme des anomalies : elles sont consolidées sur la Date MAJ SIM la plus récente. Les écarts quantité / activations indiquent le volume attendu non retrouvé ; ils ne permettent pas d’identifier une SIM individuelle qui n’a pas encore été activée.</p></div>
+    </section>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>/* UX-TEST · Couche données et règles métier. Lecture seule depuis Grist. */
+(() => {
+  'use strict';
+  const UXT = window.UXT = window.UXT || {};
+  UXT.CONFIG = Object.freeze({
+    tables: { activations: 'Activations', orders: 'Orders', porta: 'Porta_in' },
+    version: 'UX-TEST · V 26.12.23. 1',
+    specialCuId: '1182900207',
+    specialCuName: 'ST'
+  });
+
+  const strip = value => String(value ?? '').replace(/^\uFEFF/, '').trim();
+  const norm = value => strip(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isEmpty = value => value == null || strip(value) === '';
+  const asId = value => isEmpty(value) ? '' : strip(value).replace(/\.0$/, '');
+  const asNumber = value => {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    const n = Number(strip(value).replace(/\s/g, '').replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const truthyO = value => ['o', 'oui', 'true', '1'].includes(norm(value));
+  const fmtNum = value => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(value) || 0);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const unique = values => [...new Set(values.filter(v => !isEmpty(v)).map(v => strip(v)))].sort((a,b) => a.localeCompare(b, 'fr', {numeric:true, sensitivity:'base'}));
+  const findCol = (keys, names) => {
+    const map = new Map(keys.map(k => [norm(k), k]));
+    for (const name of names) if (map.has(norm(name))) return map.get(norm(name));
+    return '';
+  };
+  const get = (row, keys, names, fallback = '') => {
+    const col = findCol(keys, names);
+    return col ? row[col] : fallback;
+  };
+  const parseDate = value => {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      if (value > 1e12) return new Date(value);
+      if (value > 1e9) return new Date(value * 1000);
+      if (value > 20000 && value < 100000) {
+        const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+        return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      }
+      return null;
+    }
+    const s = strip(value);
+    if (!s) return null;
+    if (/^\d+(?:\.\d+)?$/.test(s)) return parseDate(Number(s));
+    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return validDate(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return validDate(+m[3], +m[2], +m[1]);
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  function validDate(y,m,d) {
+    const date = new Date(y, m - 1, d);
+    return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null;
+  }
+  const dayKey = date => date ? `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}` : '';
+  const labelDate = date => date ? date.toLocaleDateString('fr-FR') : '—';
+  const dateSort = (a,b) => (a?.getTime() ?? -Infinity) - (b?.getTime() ?? -Infinity);
+
+  async function loadPluginApi() {
+    if (window.grist) return true;
+    if (UXT._apiPromise) return UXT._apiPromise;
+    UXT._apiPromise = new Promise(resolve => {
+      let urls = [];
+      try { if (document.referrer) urls.push(new URL('/grist-plugin-api.js', document.referrer).href); } catch (_) {}
+      urls.push('https://docs.getgrist.com/grist-plugin-api.js');
+      let i = 0;
+      const next = () => {
+        if (window.grist) return resolve(true);
+        if (i >= urls.length) return resolve(false);
+        const script = document.createElement('script'); script.src = urls[i++]; script.async = true;
+        script.onload = () => window.grist ? resolve(true) : next();
+        script.onerror = () => { script.remove(); next(); };
+        document.head.appendChild(script);
+      };
+      next();
+    }).then(ok => { if (!ok) UXT._apiPromise = null; return ok; });
+    return UXT._apiPromise;
+  }
+  async function fetchRows(tableName) {
+    let raw;
+    try { raw = await window.grist.docApi.fetchTable(tableName); }
+    catch (error) {
+      let names = [];
+      try { names = await window.grist.docApi.listTables?.() || []; } catch (_) {}
+      throw new Error(`Lecture de « ${tableName} » impossible.${names.length ? ` Tables disponibles : ${names.join(', ')}.` : ''} ${error?.message || error}`);
+    }
+    if (!raw || !Array.isArray(raw.id)) throw new Error(`La table « ${tableName} » est introuvable ou son format est invalide.`);
+    const keys = Object.keys(raw).filter(k => k !== 'id');
+    for (const key of keys) if (!Array.isArray(raw[key]) || raw[key].length !== raw.id.length) throw new Error(`Colonne « ${key} » invalide dans « ${tableName} ».`);
+    return raw.id.map((id,i) => Object.fromEntries([['grist_id', id], ...keys.map(k => [strip(k), raw[k][i]])]));
+  }
+  async function loadAll() {
+    if (!await loadPluginApi()) throw new Error('API Grist introuvable. Ouvre cette interface dans un widget personnalisé Grist.');
+    if (!window.grist?.docApi?.fetchTable) throw new Error('API Grist indisponible. Vérifie que le widget dispose de l’accès complet au document.');
+    if (!UXT._ready) { window.grist.ready({ requiredAccess: 'full' }); UXT._ready = true; }
+    // SSI : accès complet requis pour fetchTable(nom). Les trois tables sont lues en lecture seule ; aucune méthode d’écriture n'est utilisée.
+    const [activations, orders, porta] = await Promise.all([
+      fetchRows(UXT.CONFIG.tables.activations), fetchRows(UXT.CONFIG.tables.orders), fetchRows(UXT.CONFIG.tables.porta)
+    ]);
+    return buildModel(activations, orders, porta);
+  }
+
+  const statusClass = status => {
+    const n = norm(status);
+    if (n.includes('annul') || n.includes('cancel') || n.includes('ko') || n.includes('echec') || n.includes('refus')) return 'cancel';
+    if (n.includes('finalisee')) return 'done';
+    if (n.includes('encours')) return 'progress';
+    if (!n) return 'unknown';
+    return 'other';
+  };
+  const statusLabel = status => {
+    const s = strip(status).replace(/\s+/g,' ');
+    return s || 'Statut non renseigné';
+  };
+  const rowOrg = (row, keys) => ({
+    cuId: asId(get(row, keys, ['cu_id'])),
+    cuName: strip(get(row, keys, ['cu_name'])) || 'CU non renseignée',
+    eoId: asId(get(row, keys, ['eo_id'])),
+    eoName: strip(get(row, keys, ['eo_name','cu_eo_name','delivery_point_name','eo'])) || 'EO non renseignée',
+    dp: strip(get(row, keys, ['DP','dp']))
+  });
+  function latestPortaRows(rows) {
+    const groups = new Map();
+    rows.forEach((row, index) => {
+      const keys = Object.keys(row); const guid = asId(get(row, keys, ['offer_guid']));
+      if (!guid) return;
+      const date = parseDate(get(row, keys, ['Date MAJ SIM','date_maj_sim']));
+      const item = { row, index, date, status: statusLabel(get(row, keys, ['Statut détaillé','statut_detaille'])), statusClass: statusClass(get(row, keys, ['Statut détaillé','statut_detaille'])), org: rowOrg(row, keys), targetDate: parseDate(get(row, keys, ['target_date_day'])), dateMaj: date };
+      if (!groups.has(guid)) groups.set(guid, []);
+      groups.get(guid).push(item);
+    });
+    const latest = new Map();
+    for (const [guid, items] of groups) {
+      items.sort((a,b) => dateSort(a.date,b.date) || a.index - b.index);
+      latest.set(guid, { ...items[items.length - 1], attempts: items.length, history: items });
+    }
+    return { groups, latest };
+  }
+  function buildModel(activationRows, orderRows, portaRows) {
+    const activationKeys = activationRows[0] ? Object.keys(activationRows[0]) : [];
+    const orderKeys = orderRows[0] ? Object.keys(orderRows[0]) : [];
+    const portaKeys = portaRows[0] ? Object.keys(portaRows[0]) : [];
+    const required = [
+      ['Activations','offer_guid',findCol(activationKeys,['offer_guid'])],['Activations','parent_order_infonova_id',findCol(activationKeys,['parent_order_infonova_id'])],
+      ['Activations','porta_in_checked',findCol(activationKeys,['porta_in_checked'])],['Orders','cmde',findCol(orderKeys,['cmde'])],
+      ['Orders','nb_service_rrf',findCol(orderKeys,['nb_service_rrf'])],['Porta_in','offer_guid',findCol(portaKeys,['offer_guid'])]
+    ].filter(x => !x[2]);
+    if (required.length) throw new Error('Colonnes obligatoires manquantes : ' + required.map(x => `${x[0]}.${x[1]}`).join(', '));
+
+    const activations = activationRows.map(row => {
+      const keys = Object.keys(row); const org = rowOrg(row, keys);
+      const guid = asId(get(row, keys, ['offer_guid']));
+      const startRaw = get(row, keys, ['activ_start_datetime']);
+      const endRaw = get(row, keys, ['activ_end_datetime']);
+      const fallbackRaw = get(row, keys, ['Date activation conso','date_activation_conso']);
+      const startDate = parseDate(startRaw) || parseDate(fallbackRaw);
+      const endDate = parseDate(endRaw);
+      const status = statusLabel(get(row, keys, ['Statut SIM','statut_sim']));
+      const isFinished = norm(status).includes('finalisee') || norm(status) === 'ok';
+      return {
+        raw: row, guid, parentOrder: asId(get(row, keys, ['parent_order_infonova_id'])), parentOrderDb: asId(get(row, keys, ['parent_order_db_id'])),
+        portaPlanned: truthyO(get(row, keys, ['porta_in_checked'])), portaFlag: (() => { const v=get(row, keys, ['porta_in_checked']); const n=norm(v); return (v===true||n==='o'||n==='oui'||n==='true'||n==='1')?'O':(v===false||n==='n'||n==='non'||n==='false'||n==='0')?'N':strip(v).toUpperCase(); })(),
+        status, isFinished, startDate, endDate, hasNativeStart: !isEmpty(startRaw), hasEnd: !isEmpty(endRaw),
+        dateConso: parseDate(fallbackRaw), org, dateActivationLabel: labelDate(startDate), keys
+      };
+    });
+    const orders = orderRows.map(row => {
+      const keys = Object.keys(row); const org = rowOrg(row, keys);
+      const cmde = asId(get(row, keys, ['cmde']));
+      return { raw:row, cmde, quantity: Math.max(0, asNumber(get(row, keys, ['nb_service_rrf']))), orderDate: parseDate(get(row, keys, ['date_cmde'])), updateDate: parseDate(get(row, keys, ['Date Maj','Date MaJ','date_maj'])), status: strip(get(row, keys, ['Statut commande','logistic_statut'])), org, keys };
+    }).filter(o => o.cmde && o.quantity > 0);
+    const porta = latestPortaRows(portaRows);
+    const orderGroups = new Map();
+    orders.forEach(o => { if (!o.cmde) return; if (!orderGroups.has(o.cmde)) orderGroups.set(o.cmde, []); orderGroups.get(o.cmde).push(o); });
+    const orderIndex = new Map();
+    for (const [cmde, group] of orderGroups) {
+      group.sort((a,b) => dateSort(a.updateDate,b.updateDate));
+      orderIndex.set(cmde, { ...group[group.length - 1], duplicateRows: group.length, allRows: group });
+    }
+    const activationGroups = new Map();
+    for (const a of activations) {
+      if (!a.guid) continue;
+      if (!activationGroups.has(a.guid)) activationGroups.set(a.guid, []);
+      activationGroups.get(a.guid).push(a);
+    }
+    const canonicalActivations = [];
+    for (const [guid, group] of activationGroups) {
+      group.sort((a,b) => dateSort(a.startDate || a.endDate,b.startDate || b.endDate));
+      canonicalActivations.push({ ...group[group.length - 1], duplicateRows: group.length, allRows:group });
+    }
+    const activationsByOrder = new Map();
+    for (const a of canonicalActivations) {
+      if (!a.parentOrder) continue;
+      if (!activationsByOrder.has(a.parentOrder)) activationsByOrder.set(a.parentOrder, []);
+      activationsByOrder.get(a.parentOrder).push(a);
+    }
+    const allActivationByGuid = new Map(canonicalActivations.map(a => [a.guid,a]));
+    const enrichedActivations = canonicalActivations.map(a => ({ ...a, porta: porta.latest.get(a.guid) || null }));
+    const ordersWithCounts = [...orderIndex.values()].map(o => ({ ...o, activations: activationsByOrder.get(o.cmde) || [] }));
+
+    const controls = [];
+    const addControl = (type,severity,detail,refs,org={}) => controls.push({ type,severity,detail,refs,org });
+    // Commands not linked to any activated SIM and quantity gaps.
+    for (const o of ordersWithCounts) {
+      const n = o.activations.length;
+      if (!n) addControl('Commande sans activation','warning',`Commande ${o.cmde} : aucune SIM rattachée. ${fmtNum(o.quantity)} SIM attendue(s).`,{cmde:o.cmde},o.org);
+      else if (n < o.quantity) addControl('Écart quantité commande / activations','warning',`Commande ${o.cmde} : ${fmtNum(o.quantity)} SIM commandée(s), ${fmtNum(n)} SIM activée(s), écart ${fmtNum(o.quantity-n)}.`,{cmde:o.cmde},o.org);
+      if (n > o.quantity) addControl('Activations supérieures à la commande','warning',`Commande ${o.cmde} : ${fmtNum(n)} SIM activée(s) pour ${fmtNum(o.quantity)} SIM commandée(s).`,{cmde:o.cmde},o.org);
+      if (o.duplicateRows > 1) addControl('Commande cmde en doublon','error',`La commande ${o.cmde} apparaît ${o.duplicateRows} fois dans Orders.`,{cmde:o.cmde},o.org);
+    }
+    for (const raw of activationRows) {
+      const rawKeys = Object.keys(raw), guid = asId(get(raw, rawKeys, ['offer_guid']));
+      if (!guid) addControl('Activation sans offer_guid','error','Une ligne ACTIVATIONS ne possède pas d’identifiant SIM offer_guid.',{guid:'',cmde:asId(get(raw,rawKeys,['parent_order_infonova_id']))},rowOrg(raw,rawKeys));
+    }
+    for (const raw of orderRows) {
+      const rawKeys = Object.keys(raw), cmde = asId(get(raw,rawKeys,['cmde']));
+      if (!cmde && asNumber(get(raw,rawKeys,['nb_service_rrf'])) > 0) addControl('Commande sans cmde','error','Une ligne ORDERS avec des SIM RRF ne possède pas de numéro cmde.',{},rowOrg(raw,rawKeys));
+    }
+    for (const raw of portaRows) {
+      const rawKeys = Object.keys(raw), guid = asId(get(raw,rawKeys,['offer_guid']));
+      if (!guid) addControl('Portabilité sans offer_guid','error','Une ligne PORTA-IN ne possède pas d’identifiant SIM offer_guid.',{},rowOrg(raw,rawKeys));
+    }
+    for (const a of canonicalActivations) {
+      if (!a.parentOrder) addControl('Activation sans commande d’origine','error',`SIM ${a.guid || '(offer_guid manquant)'} : parent_order_infonova_id absent.`,{guid:a.guid,cmde:''},a.org);
+      else if (!orderIndex.has(a.parentOrder)) addControl('Commande d’origine introuvable','error',`SIM ${a.guid} : commande ${a.parentOrder} absente de Orders.cmde.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (a.duplicateRows > 1) addControl('offer_guid en doublon dans Activations','error',`SIM ${a.guid} présente ${a.duplicateRows} fois dans Activations.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (!['O','N'].includes(a.portaFlag)) addControl('Indicateur porta_in_checked manquant ou invalide','warning',`SIM ${a.guid} : porta_in_checked vaut « ${a.portaFlag || 'vide'} » au lieu de O ou N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (a.portaPlanned && !porta.latest.has(a.guid)) addControl('Portabilité prévue sans ligne PORTA-IN','warning',`SIM ${a.guid} : porta_in_checked = O mais aucune ligne correspondante dans Porta_in.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (!a.portaPlanned && porta.latest.has(a.guid)) addControl('Portabilité PORTA-IN non prévue dans Activations','warning',`SIM ${a.guid} : ligne PORTA-IN présente alors que porta_in_checked = N.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (!a.startDate) addControl('Date de démarrage d’activation absente','warning',`SIM ${a.guid} : aucune date exploitable dans activ_start_datetime ou Date activation conso.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+      if (a.isFinished && !a.endDate) addControl('Activation finalisée sans date de fin','warning',`SIM ${a.guid} : Statut SIM indique une finalisation mais activ_end_datetime est vide.`,{guid:a.guid,cmde:a.parentOrder},a.org);
+    }
+    for (const [guid, entry] of porta.latest) {
+      if (!allActivationByGuid.has(guid)) addControl('Portabilité sans activation correspondante','error',`SIM ${guid} présente dans Porta_in mais absente d’Activations.`,{guid,cmde:''},entry.org);
+      if (entry.attempts > 1) {
+        // Historique de tentatives : information, non anomalie. Exposé sur la fiche SIM, pas dans la liste d'erreurs.
+      }
+      if (!entry.dateMaj) addControl('Date MAJ SIM absente','warning',`SIM ${guid} : aucune Date MAJ SIM exploitable pour ordonner les tentatives.`,{guid,cmde:''},entry.org);
+    }
+    for (const row of activationRows) {
+      if (!asId(get(row,Object.keys(row),['offer_guid']))) continue;
+    }
+    const dupPorta = [...porta.groups.entries()].filter(([,g]) => g.length > 1);
+    controls.sort((a,b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1) || a.type.localeCompare(b.type,'fr') || String(a.refs?.guid||a.refs?.cmde||'').localeCompare(String(b.refs?.guid||b.refs?.cmde||''),'fr',{numeric:true}));
+
+    return {
+      rawCounts: { activations:activationRows.length, orders:orderRows.length, porta:portaRows.length },
+      activations: enrichedActivations, activationRows, orders, ordersDistinct: [...orderIndex.values()], ordersWithCounts,
+      portaRows, portaGroups:porta.groups, latestPorta:porta.latest, controls, orderIndex, activationGroups, duplicatePorta:dupPorta
+    };
+  }
+  UXT.util = { strip,norm,isEmpty,asId,asNumber,truthyO,fmtNum,esc,unique,findCol,get,parseDate,dayKey,labelDate,statusClass,statusLabel,loadAll };
+  UXT.buildModel = buildModel;
+})();
+
+;
+/* UX-TEST · Graphiques SVG sans dépendance externe. */
+(() => {
+  'use strict';
+  const UXT = window.UXT, U = UXT.util;
+  const colors = { orders:'#000091', started:'#6A6AF5', finished:'#18753C', porta:'#E97132' };
+  const day = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  function bucketDate(date, granularity) {
+    const d = day(date);
+    if (granularity === 'month') return new Date(d.getFullYear(),d.getMonth(),1);
+    if (granularity === 'week') { const delta = (d.getDay()+6)%7; d.setDate(d.getDate()-delta); return d; }
+    return d;
+  }
+  function bucketLabel(date, granularity) {
+    if (granularity === 'month') return date.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
+    if (granularity === 'week') return `Sem. ${date.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}`;
+    return date.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  }
+  function collectEvents(model, scope) {
+    const inScope = obj => {
+      if (!scope.cu) return true;
+      if (obj.org?.cuId !== scope.cu) return false;
+      if (scope.dp && scope.cu === UXT.CONFIG.specialCuId && (obj.org?.dp || '') !== scope.dp) return false;
+      if (scope.eo && (obj.org?.eoId || '') !== scope.eo) return false;
+      return true;
+    };
+    const events = [];
+    model.ordersDistinct.forEach(o => { if(inScope(o) && o.orderDate && o.quantity>0) events.push({date:o.orderDate,key:'orders',value:o.quantity}); });
+    model.activations.forEach(a => {
+      if(!inScope(a)) return;
+      if(a.startDate) events.push({date:a.startDate,key:'started',value:1});
+      if(a.endDate) events.push({date:a.endDate,key:'finished',value:1});
+      if(a.porta?.statusClass === 'done' && a.porta.dateMaj) events.push({date:a.porta.dateMaj,key:'porta',value:1});
+    });
+    return events;
+  }
+  function renderTimeline(model, scope, options) {
+    const events = collectEvents(model,scope);
+    const granularity = options.granularity || 'month', cumulative = options.cumulative !== false;
+    if(!events.length) return '<div class="empty">Aucune date exploitable pour construire l’évolution temporelle sur ce périmètre.</div>';
+    const buckets = new Map();
+    events.forEach(e => {
+      const d = bucketDate(e.date,granularity), key = U.dayKey(d);
+      if(!buckets.has(key)) buckets.set(key,{date:d,orders:0,started:0,finished:0,porta:0});
+      buckets.get(key)[e.key] += e.value;
+    });
+    const sorted = [...buckets.values()].sort((a,b)=>a.date-b.date);
+    const rows = [];
+    let sums = {orders:0,started:0,finished:0,porta:0};
+    for(const b of sorted) {
+      for(const k of Object.keys(sums)) sums[k]+=b[k];
+      rows.push({...b, ...(cumulative ? sums : {})});
+    }
+    const keys = ['orders','started','finished','porta'];
+    const max = Math.max(1,...rows.flatMap(r=>keys.map(k=>r[k])));
+    const W = Math.max(760, rows.length*58+80), H=310, left=58,right=18,top=18,bottom=62, pw=W-left-right, ph=H-top-bottom;
+    const x = i => left + (rows.length<=1 ? pw/2 : i*pw/(rows.length-1));
+    const y = v => top + ph - v/max*ph;
+    const ticks = 4;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Évolution temporelle des commandes, démarrages, finalisations et portabilités finalisées">`;
+    for(let i=0;i<=ticks;i++) {
+      const v=max*i/ticks, yy=y(v);
+      svg += `<line x1="${left}" x2="${W-right}" y1="${yy}" y2="${yy}" stroke="#dfe4ec" stroke-dasharray="3 4"/><text x="${left-9}" y="${yy+4}" text-anchor="end" font-size="10" fill="#526078">${U.fmtNum(v)}</text>`;
+    }
+    keys.forEach(k=>{
+      const pts=rows.map((r,i)=>`${x(i)},${y(r[k])}`).join(' ');
+      svg += `<polyline points="${pts}" fill="none" stroke="${colors[k]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+      rows.forEach((r,i)=>{ svg += `<circle cx="${x(i)}" cy="${y(r[k])}" r="3" fill="${colors[k]}"><title>${bucketLabel(r.date,granularity)} · ${labelFor(k)} : ${U.fmtNum(r[k])}</title></circle>`; });
+    });
+    const step = Math.max(1,Math.ceil(rows.length/12));
+    rows.forEach((r,i)=>{if(i%step===0 || i===rows.length-1) svg+=`<text x="${x(i)}" y="${H-34}" text-anchor="middle" font-size="10" fill="#475467">${U.esc(bucketLabel(r.date,granularity))}</text>`;});
+    svg += '</svg>';
+    return `<div class="chart-scroll">${svg}</div>`;
+  }
+  function labelFor(key){return ({orders:'SIM commandées',started:'Activations démarrées',finished:'Activations terminées',porta:'Portabilités finalisées'})[key];}
+  function renderPortaBreakdown(model, scope) {
+    const scoped = model.activations.filter(a => inScope(a,scope) && a.portaPlanned);
+    const groups = new Map();
+    scoped.forEach(a=>{
+      let label='Prévue · non enregistrée', cls='missing';
+      if(a.porta){label=a.porta.status; cls=a.porta.statusClass;}
+      groups.set(label,{count:(groups.get(label)?.count||0)+1,cls});
+    });
+    const total=scoped.length;
+    if(!total) return '<div class="empty">Aucune SIM avec portabilité prévue sur ce périmètre.</div>';
+    const entries=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count);
+    return entries.map(([label,v])=>`<div class="dist-row"><div class="dist-label">${U.esc(label)}</div><div class="dist-bar-track"><div class="dist-bar ${v.cls}" style="width:${100*v.count/total}%"></div></div><div class="dist-count">${U.fmtNum(v.count)}</div><div class="dist-pct">${(100*v.count/total).toLocaleString('fr-FR',{maximumFractionDigits:1})}%</div></div>`).join('');
+  }
+  function inScope(obj, scope) {
+    if(!scope.cu) return true;
+    if(obj.org?.cuId!==scope.cu) return false;
+    if(scope.dp && scope.cu===UXT.CONFIG.specialCuId && (obj.org?.dp||'')!==scope.dp) return false;
+    if(scope.eo && (obj.org?.eoId||'')!==scope.eo) return false;
+    return true;
+  }
+  UXT.charts = { renderTimeline,renderPortaBreakdown,inScope };
+})();
+
+;
+/* UX-TEST · Interface, filtres, tableaux de synthèse et contrôles. */
+(() => {
+  'use strict';
+  const UXT = window.UXT, U = UXT.util;
+  const $ = id => document.getElementById(id);
+  let MODEL = null, SYNCING = false, LAST_SYNC = null;
+  const STATE = { cu:'', dp:'', eo:'', granularity:'month', cumulative:true, controlType:'', controlSeverity:'', controlSearch:'', controlPage:0 };
+  const CU_SPECIAL = UXT.CONFIG.specialCuId;
+
+  function toast(message){ const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3800); }
+  function selectOptions(select, entries, placeholder, selected=''){
+    const opts=[`<option value="">${U.esc(placeholder)}</option>`,...entries.map(e=>`<option value="${U.esc(e.value)}" ${e.value===selected?'selected':''}>${U.esc(e.label)}</option>`)];
+    select.innerHTML=opts.join('');
+  }
+  function orgDirectory(model){
+    const cu=new Map(), eo=new Map(), dpByEo=new Map();
+    const all=[...model.activations,...model.ordersDistinct,...model.latestPorta.values()].map(x=>x.org||{});
+    for(const o of all){
+      if(o.cuId){if(!cu.has(o.cuId)||cu.get(o.cuId)==='CU non renseignée')cu.set(o.cuId,o.cuName||`CU ${o.cuId}`);}
+      if(o.eoId){if(!eo.has(o.eoId)||eo.get(o.eoId)==='EO non renseignée')eo.set(o.eoId,o.eoName||`EO ${o.eoId}`);}
+      if(o.eoId&&o.dp)dpByEo.set(o.eoId,o.dp);
+    }
+    return {cu,eo,dpByEo};
+  }
+  function resolveOrg(org, dirs){
+    const cuId=org?.cuId||'', eoId=org?.eoId||'';
+    return { cuId, cuName:dirs.cu.get(cuId)||org?.cuName||'CU non renseignée', eoId, eoName:dirs.eo.get(eoId)||org?.eoName||'EO non renseignée', dp:(cuId===CU_SPECIAL ? (org?.dp||dirs.dpByEo.get(eoId)||'DP non renseignée') : '') };
+  }
+  function syncFilters(){
+    if(!MODEL) return;
+    const dirs=orgDirectory(MODEL);
+    const orgs=[...MODEL.activations,...MODEL.ordersDistinct].map(x=>resolveOrg(x.org,dirs));
+    const cuOptions=[...dirs.cu.entries()].map(([value,label])=>({value,label:`${label} · ${value}`})).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+    selectOptions($('filterCU'),cuOptions,'Toutes les CU',STATE.cu);
+    if(STATE.cu && !dirs.cu.has(STATE.cu)) STATE.cu='';
+    const isST=STATE.cu===CU_SPECIAL;
+    $('filterDPWrap').classList.toggle('hidden',!isST);
+    const dpOpts=U.unique(orgs.filter(o=>!STATE.cu||o.cuId===STATE.cu).filter(o=>isST).map(o=>o.dp)).map(v=>({value:v,label:v}));
+    if(!isST) STATE.dp=''; else if(STATE.dp&&!dpOpts.some(x=>x.value===STATE.dp)) STATE.dp='';
+    selectOptions($('filterDP'),dpOpts,'Toutes les DP',STATE.dp);
+    const eoOpts=U.unique(orgs.filter(o=>(!STATE.cu||o.cuId===STATE.cu)&&(!STATE.dp||o.dp===STATE.dp)).map(o=>o.eoId).filter(Boolean)).map(id=>({value:id,label:`${dirs.eo.get(id)||`EO ${id}`} · ${id}`}));
+    if(STATE.eo&&!eoOpts.some(x=>x.value===STATE.eo)) STATE.eo='';
+    selectOptions($('filterEO'),eoOpts,'Toutes les EO',STATE.eo);
+  }
+  function currentScope(){return {cu:STATE.cu,dp:STATE.dp,eo:STATE.eo};}
+  function inScope(obj,scope,dirs){
+    const org=resolveOrg(obj.org,dirs);
+    if(scope.cu&&org.cuId!==scope.cu)return false;
+    if(scope.dp&&scope.cu===CU_SPECIAL&&org.dp!==scope.dp)return false;
+    if(scope.eo&&org.eoId!==scope.eo)return false;
+    return true;
+  }
+  function scoped(model){
+    const scope=currentScope(), dirs=orgDirectory(model);
+    return {
+      scope,dirs,
+      activations:model.activations.filter(a=>inScope(a,scope,dirs)),
+      orders:model.ordersDistinct.filter(o=>inScope(o,scope,dirs)),
+      latestPorta:[...model.latestPorta.entries()].filter(([guid,p])=>inScope({org:p.org},scope,dirs))
+    };
+  }
+  function statusCounts(activations){
+    const c={done:0,progress:0,cancel:0,missing:0,other:0};
+    for(const a of activations.filter(x=>x.portaPlanned)){
+      if(!a.porta)c.missing++;
+      else c[a.porta.statusClass in c ? a.porta.statusClass : 'other']++;
+    }
+    return c;
+  }
+  function renderKpis(data){
+    const {activations,orders}=data;
+    const quantity=orders.reduce((s,o)=>s+o.quantity,0);
+    const finished=activations.filter(a=>a.isFinished).length;
+    const planned=activations.filter(a=>a.portaPlanned).length;
+    const st=statusCounts(activations);
+    const metrics=[
+      ['Commandes',orders.length,'Commandes distinctes',''],
+      ['SIM commandées',quantity,'Somme de nb_service_rrf',''],
+      ['SIM activées',activations.length,'offer_guid distincts',''],
+      ['SIM finalisées',finished,`${activations.length?Math.round(finished/activations.length*100):0}% des SIM activées`,'done'],
+      ['SIM avec portabilité',planned,`${st.done} finalisée(s) · ${st.progress} en cours`,'planned'],
+      ['Portabilités non enregistrées',st.missing,'Demandées mais absentes de Porta_in','ko']
+    ];
+    $('kpis').innerHTML=metrics.map(m=>`<div class="kpi"><div class="kpi-label">${U.esc(m[0])}</div><div class="kpi-value ${m[3]}">${U.fmtNum(m[1])}</div><div class="kpi-note">${U.esc(m[2])}</div></div>`).join('');
+    $('scopeInfo').textContent=scopeText(data.scope,data.dirs);
+  }
+  function scopeText(scope,dirs){
+    if(!scope.cu)return 'Périmètre : ensemble du RRF';
+    let t=dirs.cu.get(scope.cu)||scope.cu;
+    if(scope.dp)t+=` · DP ${scope.dp}`;
+    if(scope.eo)t+=` · ${dirs.eo.get(scope.eo)||scope.eo}`;
+    return `Périmètre : ${t}`;
+  }
+  function buildHierarchy(data){
+    const {activations,orders,dirs}=data, map=new Map();
+    const makeKey=o=>`${o.cuId}|${o.cuId===CU_SPECIAL?o.dp:''}|${o.eoId}`;
+    const ensure=o=>{
+      const org=resolveOrg(o.org,dirs); const key=makeKey(org);
+      if(!map.has(key))map.set(key,{...org,key,orders:new Map(),activations:new Map()});
+      return map.get(key);
+    };
+    orders.forEach(o=>{const g=ensure(o);g.orders.set(o.cmde,o);});
+    activations.forEach(a=>{const g=ensure(a);if(a.guid)g.activations.set(a.guid,a);});
+    const list=[...map.values()];
+    const sort=(a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'});
+    list.sort((a,b)=>sort(a.cuName,b.cuName)||sort(a.dp,b.dp)||sort(a.eoName,b.eoName));
+    const metrics=groups=>{
+      const aa=[...groups.flatMap(g=>[...g.activations.values()])];
+      const oo=[...new Map(groups.flatMap(g=>[...g.orders.values()]).map(o=>[o.cmde,o])).values()];
+      const st=statusCounts(aa);
+      return {commands:oo.length,ordered:oo.reduce((s,o)=>s+o.quantity,0),activated:aa.length,finished:aa.filter(a=>a.isFinished).length,planned:aa.filter(a=>a.portaPlanned).length,done:st.done,progress:st.progress,cancel:st.cancel,missing:st.missing};
+    };
+    const rows=[]; const cuGroups=groupBy(list,'cuId');
+    for(const [cuId,cg] of cuGroups){
+      const dirsName=dirs.cu.get(cuId)||cg[0]?.cuName||`CU ${cuId}`;
+      rows.push({level:'cu',label:dirsName,org:cuId,metrics:metrics(cg)});
+      if(cuId===CU_SPECIAL){
+        for(const [dp,dpg] of groupBy(cg,'dp')){
+          rows.push({level:'dp',label:dp||'DP non renseignée',org:cuId,metrics:metrics(dpg)});
+          dpg.forEach(g=>rows.push({level:'eo',label:g.eoName,org:g.eoId,metrics:metrics([g])}));
+        }
+      } else {
+        cg.forEach(g=>rows.push({level:'eo',label:g.eoName,org:g.eoId,metrics:metrics([g])}));
+      }
+    }
+    const total=metrics(list);
+    return {rows,total};
+  }
+  function groupBy(items,key){const m=new Map();for(const x of items){const k=x[key]||'—';if(!m.has(k))m.set(k,[]);m.get(k).push(x);}return [...m.entries()];}
+  function renderHierarchy(data){
+    const {rows,total}=buildHierarchy(data);
+    const cells=m=>`<td class="num">${U.fmtNum(m.commands)}</td><td class="num">${U.fmtNum(m.ordered)}</td><td class="num">${U.fmtNum(m.activated)}</td><td class="num">${U.fmtNum(m.finished)}</td><td class="num">${U.fmtNum(m.planned)}</td><td class="num">${U.fmtNum(m.done)}</td><td class="num">${U.fmtNum(m.progress)}</td><td class="num">${U.fmtNum(m.cancel)}</td><td class="num">${U.fmtNum(m.missing)}</td>`;
+    const body=rows.map(r=>`<tr class="${r.level==='cu'?'group-row':r.level==='dp'?'sub-row':'eo-row'}"><td>${r.level==='cu'?'▾':r.level==='dp'?'↳':'·'} ${U.esc(r.label)}${r.org?` <span class="muted ref">${U.esc(r.org)}</span>`:''}</td>${cells(r.metrics)}</tr>`).join('');
+    $('hierarchyTable').innerHTML=`<thead><tr><th>Organisation</th><th class="num">Commandes</th><th class="num">SIM commandées</th><th class="num">SIM activées</th><th class="num">SIM finalisées</th><th class="num">Avec portabilité</th><th class="num">Finalisées</th><th class="num">En cours</th><th class="num">Annulées</th><th class="num">Sans Porta-in</th></tr></thead><tbody>${body}<tr class="total-row"><td>TOTAL PÉRIMÈTRE</td>${cells(total)}</tr></tbody>`;
+    $('hierarchyHint').textContent=`${U.fmtNum(rows.filter(r=>r.level==='cu').length)} CU · ${U.fmtNum(rows.filter(r=>r.level==='dp').length)} DP · ${U.fmtNum(rows.filter(r=>r.level==='eo').length)} EO`;
+  }
+  function renderTimeline(data){
+    $('timeline').innerHTML=UXT.charts.renderTimeline(MODEL,data.scope,{granularity:STATE.granularity,cumulative:STATE.cumulative});
+    $('granularity').value=STATE.granularity;
+    $('cumBtn').classList.toggle('active',STATE.cumulative);$('periodBtn').classList.toggle('active',!STATE.cumulative);
+  }
+  function renderPorta(data){$('portaBreakdown').innerHTML=UXT.charts.renderPortaBreakdown(MODEL,data.scope);}
+  function renderControl(){
+    if(!MODEL)return;
+    const q=STATE.controlSearch.toLowerCase();
+    const dirs=orgDirectory(MODEL);
+    const filtered=MODEL.controls.filter(c=>{const org=resolveOrg(c.org,dirs);return (!STATE.controlType||c.type===STATE.controlType)&&(!STATE.controlSeverity||c.severity===STATE.controlSeverity)&&(!q||`${c.type} ${c.detail} ${c.refs?.cmde||''} ${c.refs?.guid||''} ${org.cuName||''} ${org.eoName||''} ${org.cuId||''} ${org.eoId||''}`.toLowerCase().includes(q));});
+    const pageSize=100, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+    STATE.controlPage=Math.min(Math.max(0,STATE.controlPage),pageCount-1);
+    const pageRows=filtered.slice(STATE.controlPage*pageSize,(STATE.controlPage+1)*pageSize);
+    const types=U.unique(MODEL.controls.map(c=>c.type)).map(v=>({value:v,label:v}));
+    selectOptions($('controlType'),types,'Tous les types',STATE.controlType);
+    $('controlSearch').value=STATE.controlSearch;
+    const errors=MODEL.controls.filter(c=>c.severity==='error').length, warnings=MODEL.controls.filter(c=>c.severity==='warning').length;
+    $('controlSummary').innerHTML=`<div class="control-count"><strong>${U.fmtNum(MODEL.controls.length)}</strong> anomalies / contrôles</div><div class="control-count"><strong style="color:var(--red)">${U.fmtNum(errors)}</strong> critiques</div><div class="control-count"><strong style="color:#9a5b08">${U.fmtNum(warnings)}</strong> à vérifier</div><div class="control-count"><strong>${U.fmtNum(filtered.length)}</strong> lignes affichées</div>`;
+    $('controlTable').innerHTML=`<thead><tr><th>Priorité</th><th>Type de contrôle</th><th>Communauté</th><th>Entité</th><th>Commande</th><th>SIM · offer_guid</th><th>Détail</th></tr></thead><tbody>${filtered.length?pageRows.map(c=>{const org=resolveOrg(c.org,dirs);return `<tr><td><span class="badge ${c.severity==='error'?'error':'warning'}">${c.severity==='error'?'Critique':'À vérifier'}</span></td><td>${U.esc(c.type)}</td><td>${U.esc(org.cuName||'—')}<div class="ref muted">${U.esc(org.cuId||'')}</div></td><td>${U.esc(org.eoName||'—')}<div class="ref muted">${U.esc(org.eoId||'')}</div></td><td class="ref">${U.esc(c.refs?.cmde||'—')}</td><td class="ref">${U.esc(c.refs?.guid||'—')}</td><td>${U.esc(c.detail)}</td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">Aucun contrôle ne correspond aux filtres.</td></tr>'}</tbody>`;
+    const start=filtered.length?STATE.controlPage*pageSize+1:0, end=Math.min(filtered.length,(STATE.controlPage+1)*pageSize);
+    $('controlPageInfo').textContent=`Lignes ${U.fmtNum(start)}–${U.fmtNum(end)} sur ${U.fmtNum(filtered.length)} · Page ${STATE.controlPage+1}/${pageCount}`;
+    $('controlPrev').disabled=STATE.controlPage===0;$('controlNext').disabled=STATE.controlPage>=pageCount-1;
+  }
+  function renderMeta(){
+    if(!MODEL)return;
+    $('datasetMeta').textContent=`Activations : ${U.fmtNum(MODEL.rawCounts.activations)} lignes · Orders : ${U.fmtNum(MODEL.rawCounts.orders)} lignes · Porta_in : ${U.fmtNum(MODEL.rawCounts.porta)} lignes`;
+    $('syncState').textContent=`Synchronisé à ${LAST_SYNC.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${LAST_SYNC.toLocaleDateString('fr-FR')}`;
+  }
+  function renderAll(){
+    if(!MODEL)return;
+    const data=scoped(MODEL);
+    renderKpis(data);renderHierarchy(data);renderTimeline(data);renderPorta(data);renderControl();renderMeta();
+  }
+  async function syncNow(){
+    if(SYNCING)return;SYNCING=true;$('syncBtn').disabled=true;$('syncState').textContent='Connexion à Grist…';
+    try{
+      MODEL=await UXT.util.loadAll();LAST_SYNC=new Date();$('errorBox').classList.add('hidden');
+      STATE.cu='';STATE.dp='';STATE.eo='';STATE.controlType='';STATE.controlSeverity='';STATE.controlSearch='';STATE.controlPage=0;
+      syncFilters();renderAll();toast('Synchronisation des trois tables terminée.');
+    }catch(error){
+      console.error('UX-TEST · synchronisation impossible',error);
+      $('syncState').textContent='Échec de la synchronisation';
+      $('errorBox').classList.remove('hidden');$('errorMessage').textContent=error?.message||String(error);
+      if(!MODEL){$('kpis').innerHTML='';$('hierarchyTable').innerHTML='<tbody><tr><td class="empty">En attente des données Grist.</td></tr></tbody>';$('timeline').innerHTML='<div class="empty">Synchronise le widget dans Grist pour afficher les indicateurs.</div>';$('portaBreakdown').innerHTML='';}
+      toast('Échec de la synchronisation. Consulte le message en haut de page.');
+    }finally{SYNCING=false;$('syncBtn').disabled=false;}
+  }
+  function bindEvents(){
+    $('syncBtn').addEventListener('click',syncNow);
+    $('filterCU').addEventListener('change',e=>{STATE.cu=e.target.value;STATE.dp='';STATE.eo='';syncFilters();renderAll();});
+    $('filterDP').addEventListener('change',e=>{STATE.dp=e.target.value;STATE.eo='';syncFilters();renderAll();});
+    $('filterEO').addEventListener('change',e=>{STATE.eo=e.target.value;renderAll();});
+    $('granularity').addEventListener('change',e=>{STATE.granularity=e.target.value;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('cumBtn').addEventListener('click',()=>{STATE.cumulative=true;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('periodBtn').addEventListener('click',()=>{STATE.cumulative=false;if(MODEL)renderTimeline(scoped(MODEL));});
+    $('controlType').addEventListener('change',e=>{STATE.controlType=e.target.value;STATE.controlPage=0;renderControl();});
+    $('controlSeverity').addEventListener('change',e=>{STATE.controlSeverity=e.target.value;STATE.controlPage=0;renderControl();});
+    $('controlSearch').addEventListener('input',e=>{STATE.controlSearch=e.target.value;STATE.controlPage=0;renderControl();});
+    $('controlPrev').addEventListener('click',()=>{STATE.controlPage=Math.max(0,STATE.controlPage-1);renderControl();});
+    $('controlNext').addEventListener('click',()=>{STATE.controlPage++;renderControl();});
+    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('active',x===btn);x.setAttribute('aria-selected',x===btn?'true':'false');});
+      document.querySelectorAll('.tab-panel').forEach(panel=>panel.classList.toggle('active',panel.id===btn.dataset.panel));
+    }));
+    $('resetFilters').addEventListener('click',()=>{STATE.cu='';STATE.dp='';STATE.eo='';syncFilters();renderAll();});
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    $('version').textContent=UXT.CONFIG.version;
+    bindEvents();
+    $('controlSeverity').value='';
+    syncNow();
+  });
+})();
+</script>
+</body></html>

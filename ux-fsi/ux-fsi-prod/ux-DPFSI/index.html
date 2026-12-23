@@ -675,7 +675,7 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.21. 2</span></div>
+        <div class="kicker">Pilotage · Portabilités entrantes <span class="interface-version" aria-label="Version de l’interface">DP FSI · V 26.12.22. 1</span></div>
         <h1>Suivi des portabilités entrantes</h1>
         <p>Répartition par statut détaillé, volumes en cours et évolution cumulative des portabilités.</p>
         <div class="kpis" id="kpis"></div>
@@ -2276,6 +2276,34 @@
        Le graphique couvre J-7 à J+14 ; le tableau garde sa fenêtre indépendante
        de J-7 à J+21. La légende et la sélection utilisent une identité composée DP/EO.
     */
+    // Jours fériés nationaux en France métropolitaine (hors spécificités locales
+    // Alsace-Moselle et territoires ultramarins). Calculés dynamiquement par année.
+    function easterSunday(year) {
+      const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+      const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+    function frenchPublicHolidays(year) {
+      const easter = easterSunday(year);
+      const dates = [
+        [1,1,"Jour de l’An"], [5,1,"Fête du Travail"], [5,8,"Victoire 1945"],
+        [7,14,"Fête nationale"], [8,15,"Assomption"], [11,1,"Toussaint"],
+        [11,11,"Armistice 1918"], [12,25,"Noël"]
+      ].map(([month,day,name]) => ({ date:new Date(year,month-1,day), name }));
+      [[1,"Lundi de Pâques"],[39,"Ascension"],[50,"Lundi de Pentecôte"]].forEach(([offset,name]) => {
+        const date = new Date(easter); date.setDate(date.getDate()+offset); dates.push({date,name});
+      });
+      return new Map(dates.map(item => [dayISO(item.date), item.name]));
+    }
+    function frenchHolidayForDate(date) {
+      return frenchPublicHolidays(date.getFullYear()).get(dayISO(date)) || null;
+    }
+
     function startOfToday() {
       const date = new Date();
       date.setHours(0, 0, 0, 0);
@@ -2398,6 +2426,16 @@
       const y = value => padT + plotH * (1 - value / max);
       const todayKey = bucketKey(startOfToday(), winGranularity);
       let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:${W}px;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Portabilités prévues et passées, réparties par EO et par DP">`;
+      // En vue journalière « À venir », les jours fériés sont grisés sur toute
+      // la hauteur du tracé pour signaler qu'aucune portabilité ne peut y avoir lieu.
+      if (cat === "planned" && winGranularity === "day") {
+        chartPeriods.forEach((period,index) => {
+          const holiday = frenchHolidayForDate((period.date || new Date(`${period.key}T00:00:00`)));
+          if (!holiday) return;
+          const x = padL + index * slot;
+          svg += `<rect x="${x}" y="${padT}" width="${slot}" height="${plotH}" fill="#e5e7eb" opacity="0.72"><title>${esc(holiday)}</title></rect>`;
+        });
+      }
       for (let value = 0; value <= max; value += tickStep) {
         const yy = y(value);
         svg += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#e7ebf2"/><text x="${padL-9}" y="${yy+4}" text-anchor="end" font-size="13" font-weight="600" fill="#344054">${formatAxisTick(value)}</text>`;
@@ -2456,8 +2494,11 @@
       chartPeriods.forEach((period, index) => {
         const cx = padL + (index + .5) * slot;
         const d = axisDate(period);
-        svg += `<rect x="${padL+index*slot}" y="79" width="${slot}" height="22" fill="#ffffff" stroke="#1b1b1b" stroke-width="1"/>`;
-        svg += `<text x="${cx}" y="95" text-anchor="middle" font-size="12" font-weight="600" fill="#1b1b1b">${String(d.getDate()).padStart(2,"0")}</text>`;
+        const holidayName = cat === "planned" && winGranularity === "day" ? frenchHolidayForDate(d) : null;
+        const dayFill = holidayName ? "#d1d5db" : "#ffffff";
+        const dayText = holidayName ? "#596273" : "#1b1b1b";
+        svg += `<rect x="${padL+index*slot}" y="79" width="${slot}" height="22" fill="${dayFill}" stroke="#1b1b1b" stroke-width="1">${holidayName ? `<title>${esc(holidayName)}</title>` : ""}</rect>`;
+        svg += `<text x="${cx}" y="95" text-anchor="middle" font-size="12" font-weight="${holidayName ? 700 : 600}" fill="${dayText}">${String(d.getDate()).padStart(2,"0")}</text>`;
       });
       // Séparateurs des jours : ils commencent sous les bandes année/mois/semaine
       // pour ne jamais traverser les libellés de calendrier.
@@ -4614,6 +4655,20 @@
         if (document.fonts?.ready) await document.fonts.ready;
         const clone = source.cloneNode(true);
         copyComputedSvgStyles(source, clone);
+        // Sur l'export de la répartition détaillée, renforcer spécifiquement
+        // la lisibilité des graduations des deux axes sans modifier l'écran.
+        if (containerId === "dist") {
+          clone.querySelectorAll(".dist-axis-label").forEach(node => {
+            node.style.setProperty("font-size", "16px");
+            node.style.setProperty("font-weight", "700");
+            node.style.setProperty("fill", "#344054");
+          });
+          clone.querySelectorAll(".dist-category-label").forEach(node => {
+            node.style.setProperty("font-size", "16px");
+            node.style.setProperty("font-weight", "800");
+            node.style.setProperty("fill", node.classList.contains("active") ? "#000091" : "#263247");
+          });
+        }
         const values = (clone.getAttribute("viewBox") || "0 0 900 360").trim().split(/[ ,]+/).map(Number);
         const vbX = values[0] || 0, vbY = values[1] || 0;
         const vbW = values[2] || 900, vbH = values[3] || 360;
